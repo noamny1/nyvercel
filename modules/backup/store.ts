@@ -71,7 +71,7 @@ export type BackupFile = {
 };
 
 function secret() {
-  return process.env.CRON_SECRET || process.env.NEXTAUTH_SECRET || "";
+  return process.env.NEXTAUTH_SECRET || process.env.AUTH_SECRET || process.env.CRON_SECRET || "";
 }
 
 function pack(body: Buffer) {

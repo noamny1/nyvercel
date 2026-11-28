@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { denyCron } from "@/lib/cron-auth";
 import { sendFileMail } from "@/modules/data/mail";
 import { ensureCurrentPayMonth } from "@/modules/crm/ensure-pay-month";
 import { crmWorkbook, type WorkRow } from "@/modules/crm/workbook";
@@ -24,12 +25,8 @@ function jerusalemHour() {
 }
 
 export async function GET(request: Request) {
-  const secret = process.env.CRON_SECRET || process.env.NEXTAUTH_SECRET || "";
-  const header = request.headers.get("authorization");
-  const fromVercel = request.headers.get("x-vercel-cron") === "1";
-  if (!secret || (header !== `Bearer ${secret}` && !fromVercel)) {
-    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
-  }
+  const denied = denyCron(request);
+  if (denied) return denied;
   const pay = await ensureCurrentPayMonth();
   if (jerusalemHour() !== "23") return NextResponse.json({ ok: true, skipped: "hour", pay });
   const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem" }).format(new Date());

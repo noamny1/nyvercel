@@ -1,16 +1,13 @@
 import { NextResponse } from "next/server";
+import { denyCron } from "@/lib/cron-auth";
 import { saveBackup } from "@/modules/backup/store";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 export async function GET(request: Request) {
-  const secret = process.env.CRON_SECRET || process.env.NEXTAUTH_SECRET || "";
-  const header = request.headers.get("authorization");
-  const fromVercel = request.headers.get("x-vercel-cron") === "1";
-  if (!secret || (header !== `Bearer ${secret}` && !fromVercel)) {
-    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
-  }
+  const denied = denyCron(request);
+  if (denied) return denied;
   try {
     const saved = await saveBackup();
     return NextResponse.json({ ok: true, ...saved });
