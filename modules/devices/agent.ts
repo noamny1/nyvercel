@@ -117,7 +117,7 @@ export async function runSystemAgent(): Promise<AgentReport> {
     const pages = await Promise.all(MARKETING.map(async (path) => {
       const started = Date.now();
       try {
-        const response = await fetch(`${origin}${path}`, { cache: "no-store", redirect: "manual" });
+        const response = await fetch(`${origin}${path}`, { cache: "no-store", redirect: "follow" });
         return { path, status: response.status, ms: Date.now() - started, headers: response.headers };
       } catch {
         return { path, status: 0, ms: Date.now() - started, headers: null };
