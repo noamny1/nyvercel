@@ -136,8 +136,8 @@
 .crm-app .crm-line:hover { background: #fbf7f1; }
 .crm-app .crm-line .crm-name { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 16px; }
 .crm-app .crm-line .crm-name small { flex-basis: 100%; }
-.crm-grip { flex: 0 0 auto; width: 16px; height: 16px; display: inline-flex; align-items: center; justify-content: center; border-radius: 4px; background: #f3e6c4; color: #5a1f2b; font-style: normal; font-size: 9px; line-height: 1; touch-action: none; cursor: grab; }
-.crm-app .crm-line.dragging { background: #f7efe3; }
+.crm-app .crm-line.dragging { background: #f7efe3; box-shadow: 0 8px 18px rgba(90, 31, 43, .2); position: relative; z-index: 2; }
+.crm-app .crm-line { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .crm-app .crm-line span { color: #5c534e; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .crm-app .crm-line .crm-pay { color: #5a1f2b; font-weight: 700; }
 .crm-app .crm-line .crm-pill { max-width: 100%; }

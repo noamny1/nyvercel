@@ -119,6 +119,8 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
   const dragRef = useRef<{ id: number; moved: boolean } | null>(null);
   const orderRef = useRef<number[]>([]);
   const skipClick = useRef(false);
+  const holdTimer = useRef(0);
+  const holdRef = useRef<{ id: number; x: number; y: number; pointerId: number; target: HTMLElement; ready: boolean } | null>(null);
 
   const choices = useMemo(() => {
     const map: Record<string, string[]> = {};
@@ -164,23 +166,42 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
     return [...picked, ...rest];
   }, [visible, dragOrder]);
 
-  function dragDown(event: React.PointerEvent<HTMLElement>, id: number) {
-    event.preventDefault();
-    event.stopPropagation();
-    event.currentTarget.setPointerCapture(event.pointerId);
-    orderRef.current = (dragOrder || visible.map((row) => row.id)).slice();
-    dragRef.current = { id, moved: false };
-    setDragId(id);
+  function pressDown(event: React.PointerEvent<HTMLElement>, id: number) {
+    if (query.trim() || filterValue) return;
+    const tag = (event.target as HTMLElement).tagName;
+    if (tag === "SELECT" || tag === "OPTION" || tag === "INPUT" || tag === "TEXTAREA") return;
+    holdRef.current = { id, x: event.clientX, y: event.clientY, pointerId: event.pointerId, target: event.currentTarget, ready: false };
+    window.clearTimeout(holdTimer.current);
+    holdTimer.current = window.setTimeout(() => {
+      const hold = holdRef.current;
+      if (!hold || hold.id !== id) return;
+      hold.ready = true;
+      try { hold.target.setPointerCapture(hold.pointerId); } catch { /* already released */ }
+      orderRef.current = (dragOrder || visible.map((row) => row.id)).slice();
+      dragRef.current = { id, moved: false };
+      setDragId(id);
+      if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") navigator.vibrate(15);
+    }, 450);
   }
 
-  function dragMove(event: React.PointerEvent<HTMLElement>) {
+  function pressMove(event: React.PointerEvent<HTMLElement>) {
+    const hold = holdRef.current;
+    if (hold && !hold.ready) {
+      if (Math.abs(event.clientX - hold.x) > 10 || Math.abs(event.clientY - hold.y) > 10) {
+        window.clearTimeout(holdTimer.current);
+        holdRef.current = null;
+      }
+      return;
+    }
     const drag = dragRef.current;
     if (!drag) return;
+    if (event.clientY > window.innerHeight - 72) window.scrollBy(0, 16);
+    else if (event.clientY < 120) window.scrollBy(0, -16);
     const list = event.currentTarget.closest(".crm-list");
     if (list) {
       const box = list.getBoundingClientRect();
-      if (event.clientY > box.bottom - 48) list.scrollTop += 18;
-      else if (event.clientY < box.top + 48) list.scrollTop -= 18;
+      if (event.clientY > box.bottom - 36) list.scrollTop += 16;
+      else if (event.clientY < box.top + 36) list.scrollTop -= 16;
     }
     const over = Number((document.elementFromPoint(event.clientX, event.clientY)?.closest("[data-row]") as HTMLElement | null)?.dataset.row || 0);
     if (!over || over === drag.id) return;
@@ -196,15 +217,19 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
     setDragOrder(next);
   }
 
-  function dragUp() {
-    const drag = dragRef.current;
-    dragRef.current = null;
-    setDragId(0);
-    if (!drag?.moved) return;
+  function pressUp() {
+    window.clearTimeout(holdTimer.current);
+    const hold = holdRef.current;
+    holdRef.current = null;
+    if (!hold?.ready) return;
     skipClick.current = true;
     window.setTimeout(() => {
       skipClick.current = false;
     }, 400);
+    const drag = dragRef.current;
+    dragRef.current = null;
+    setDragId(0);
+    if (!drag?.moved) return;
     const ids = orderRef.current;
     setCache((current) => {
       const rows = current[board] || [];
@@ -226,20 +251,15 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
     }).catch(() => setNote("שמירת הסדר נכשלה"));
   }
 
-  function grip(id: number) {
-    if (query.trim() || filterValue) return null;
-    return (
-      <i
-        className="crm-grip"
-        onPointerDown={(event) => dragDown(event, id)}
-        onPointerMove={dragMove}
-        onPointerUp={dragUp}
-        onPointerCancel={dragUp}
-        onClick={(event) => event.stopPropagation()}
-      >
-        ☰
-      </i>
-    );
+  function rowDrag(id: number) {
+    if (query.trim() || filterValue) return {};
+    return {
+      onPointerDown: (event: React.PointerEvent<HTMLElement>) => pressDown(event, id),
+      onPointerMove: pressMove,
+      onPointerUp: pressUp,
+      onPointerCancel: pressUp,
+      onContextMenu: (event: React.MouseEvent) => event.preventDefault(),
+    };
   }
 
   function openRow(row: CrmRow) {
@@ -690,8 +710,8 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
         {cache[board] ? arranged.slice(0, shown).map((row) => {
           if (place(row) === HISTORY) {
             return (
-              <button key={row.id} type="button" data-row={row.id} className={dragId === row.id ? "crm-line task dragging" : "crm-line task"} onClick={() => openRow(row)}>
-                <strong className="crm-name">{grip(row.id)}{row.name}</strong>
+              <button key={row.id} type="button" data-row={row.id} className={dragId === row.id ? "crm-line task dragging" : "crm-line task"} {...rowDrag(row.id)} onClick={() => openRow(row)}>
+                <strong className="crm-name">{row.name}</strong>
                 <span>{row.fields["עיר"]}</span>
                 <span className="crm-note-line">{row.fields["תכולת העבודה"]}</span>
                 <span>{row.fields["נסגר על ידי"]}</span>
@@ -701,8 +721,8 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
           }
           if (TASKS.includes(row.board)) {
             return (
-              <button key={row.id} type="button" data-row={row.id} className={dragId === row.id ? "crm-line task dragging" : "crm-line task"} onClick={() => openRow(row)}>
-                <strong className="crm-name">{grip(row.id)}{row.name}</strong>
+              <button key={row.id} type="button" data-row={row.id} className={dragId === row.id ? "crm-line task dragging" : "crm-line task"} {...rowDrag(row.id)} onClick={() => openRow(row)}>
+                <strong className="crm-name">{row.name}</strong>
                 <span>{row.fields["עיר"]}</span>
                 <span className="crm-note-line">{row.fields["תכולת העבודה"]}</span>
                 <span className="crm-note-line">{row.fields["הערות"]}</span>
@@ -724,8 +744,8 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
           const standing = row.board === "הוראות קבע וועד";
           if (standing) {
             return (
-              <div key={row.id} data-row={row.id} className={dragId === row.id ? "crm-line bank dragging" : "crm-line bank"} onClick={() => openRow(row)}>
-                <strong className="crm-name">{grip(row.id)}{row.name}</strong>
+              <div key={row.id} data-row={row.id} className={dragId === row.id ? "crm-line bank dragging" : "crm-line bank"} {...rowDrag(row.id)} onClick={() => openRow(row)}>
+                <strong className="crm-name">{row.name}</strong>
                 <span className="crm-note-line">{extra}</span>
                 <span>{account}</span>
                 {payMonths.map((month) => {
@@ -750,8 +770,8 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
             );
           }
           return (
-            <button key={row.id} type="button" data-row={row.id} className={`${row.board === "כתובות פעילות" ? "crm-line active" : "crm-line"}${dragId === row.id ? " dragging" : ""}`} onClick={() => openRow(row)}>
-              <strong className="crm-name">{grip(row.id)}{row.name}</strong>
+            <button key={row.id} type="button" data-row={row.id} className={`${row.board === "כתובות פעילות" ? "crm-line active" : "crm-line"}${dragId === row.id ? " dragging" : ""}`} {...rowDrag(row.id)} onClick={() => openRow(row)}>
+              <strong className="crm-name">{row.name}</strong>
               <span>{city}</span>
               <span>{kind}</span>
               <span className="crm-note-line">{extra}</span>
