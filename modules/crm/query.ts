@@ -56,6 +56,32 @@ export async function loadCounts() {
   return counts;
 }
 
+export async function searchClients(q: string) {
+  const needle = q.trim().slice(0, 80);
+  if (needle.length < 2) return [];
+  const like = `%${needle.replace(/[%_\\]/g, "")}%`;
+  const rows = await prisma.$queryRaw<{ id: number; name: string; board: string; createdAt: Date; fields: unknown }[]>`
+    SELECT id, name, board, "createdAt", fields
+    FROM "CrmClient"
+    WHERE name ILIKE ${like}
+       OR COALESCE(city, '') ILIKE ${like}
+       OR COALESCE(notes, '') ILIKE ${like}
+       OR COALESCE(status, '') ILIKE ${like}
+       OR COALESCE("clientType", '') ILIKE ${like}
+       OR COALESCE("workContent", '') ILIKE ${like}
+       OR COALESCE(fields::text, '') ILIKE ${like}
+    ORDER BY name
+    LIMIT 80
+  `;
+  return rows.map((client) => ({
+    id: client.id,
+    board: client.board || "כתובות פעילות",
+    name: client.name,
+    createdAt: client.createdAt.toISOString(),
+    fields: fieldsOf(client.fields, client.name),
+  }));
+}
+
 export async function loadChoices() {
   const entries = await Promise.all(CHOICE_FIELDS.map(async (key) => {
     const rows = await prisma.$queryRaw<{ value: string }[]>`

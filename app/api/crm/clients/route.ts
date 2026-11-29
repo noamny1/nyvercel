@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { isSystemAdmin, requireSession } from "@/lib/session";
 import { recentPayMonths, UNPAID } from "@/modules/crm/pay-months";
-import { loadBoard } from "@/modules/crm/query";
+import { loadBoard, searchClients } from "@/modules/crm/query";
 import { NextResponse } from "next/server";
 
 async function denied() {
@@ -29,6 +29,8 @@ function money(value: string | undefined) {
 export async function GET(req: Request) {
   const block = await denied();
   if (block) return block;
+  const q = new URL(req.url).searchParams.get("q") || "";
+  if (q.trim()) return NextResponse.json({ rows: await searchClients(q) });
   const board = new URL(req.url).searchParams.get("board") || "";
   if (!board) return NextResponse.json({ error: "missing board" }, { status: 400 });
   return NextResponse.json({ rows: await loadBoard(board) });

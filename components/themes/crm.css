@@ -36,7 +36,12 @@
 .board-row { display: flex; flex-wrap: nowrap; gap: 6px; overflow-x: auto; padding: 10px 12px 4px; max-width: 1100px; margin: 0 auto; scrollbar-width: none; }
 .board-row::-webkit-scrollbar { display: none; }
 .crm-app .board-row .board-chip { flex: 0 0 auto; }
-.crm-section-title { display: flex; align-items: center; justify-content: space-between; gap: 12px; max-width: 1100px; margin: 12px auto 0; padding: 0 16px; }
+.crm-hits { display: flex; flex-direction: column; gap: 8px; max-width: 1100px; margin: 8px auto 16px; padding: 0 12px; }
+.crm-hit { background: #fff; border-radius: 16px; padding: 12px 14px; border-right: 4px solid #5a1f2b; box-shadow: 0 8px 24px rgba(28, 20, 18, .06); }
+.crm-hit strong { display: block; color: #1c1412; font-size: 17px; }
+.crm-hit > span { display: block; margin-top: 2px; color: #5c534e; font-size: 13px; }
+.crm-hit-places { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.crm-app .crm-hit-places button { background: #f3e6c4; color: #5a1f2b; border-radius: 999px; padding: 6px 10px; font-size: 13px; font-weight: 800; }
 .crm-section-title h2 { margin: 0; color: #5a1f2b; font-size: 20px; }
 .crm-section-title b { background: #5a1f2b; color: #fff; border-radius: 999px; padding: 3px 10px; font-size: 13px; }
 .crm-subnav { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; max-width: 1100px; margin: 4px auto 8px; padding: 8px 10px; background: #fff; border: 1px solid #ead7c4; border-radius: 16px; box-shadow: 0 6px 16px rgba(90, 31, 43, .06); }

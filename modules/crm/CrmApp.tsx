@@ -29,6 +29,22 @@ function place(row: CrmRow) {
   if (TASKS.includes(row.board) && row.fields["סטטוס משימה"] === "נסגרה") return HISTORY;
   return row.board;
 }
+
+function placeLabel(board: string) {
+  if (board === "הזמנות חדשות-ומשימות") return "הזמנות";
+  return BILLING_LABEL[board] || board;
+}
+
+function searchGroups(rows: CrmRow[]) {
+  const groups = new Map<string, CrmRow[]>();
+  for (const row of rows) {
+    const key = row.name.trim().replace(/\s+/g, " ");
+    const list = groups.get(key) || [];
+    list.push(row);
+    groups.set(key, list);
+  }
+  return [...groups.values()];
+}
 const BILLING = ["חיוב מס\"ב 16 לחודש", "הוראות קבע וועד", "העברות בנקאיות חברות ניהול", "ארנון תשלומים"];
 const BILLING_LABEL: Record<string, string> = {
   "חיוב מס\"ב 16 לחודש": "מס\"ב 16",
@@ -72,6 +88,8 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
   const [board, setBoard] = useState<string>("משימות יובל");
   const [openMenu, setOpenMenu] = useState<"" | "tasks" | "billing">("tasks");
   const [query, setQuery] = useState("");
+  const [hits, setHits] = useState<CrmRow[] | null>(null);
+  const [searching, setSearching] = useState(false);
   const [filterOn, setFilterOn] = useState(false);
   const [filterKey, setFilterKey] = useState("");
   const [filterValue, setFilterValue] = useState("");
@@ -144,6 +162,41 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
       cancel = true;
     };
   }, [board]);
+
+  useEffect(() => {
+    const needle = query.trim();
+    if (needle.length < 2) {
+      setHits(null);
+      setSearching(false);
+      return;
+    }
+    let cancel = false;
+    const timer = window.setTimeout(() => {
+      setSearching(true);
+      fetch(`/api/crm/clients?q=${encodeURIComponent(needle)}`)
+        .then(async (response) => {
+          const body = await response.json().catch(() => ({}));
+          if (cancel) return;
+          setSearching(false);
+          if (!response.ok) {
+            setNote("החיפוש נכשל");
+            setHits([]);
+            return;
+          }
+          setHits(body.rows || []);
+        })
+        .catch(() => {
+          if (!cancel) {
+            setSearching(false);
+            setNote("החיפוש נכשל");
+          }
+        });
+    }, 250);
+    return () => {
+      cancel = true;
+      window.clearTimeout(timer);
+    };
+  }, [query]);
 
   function remember(next: CrmRow, previous?: CrmRow) {
     const from = previous ? place(previous) : "";
@@ -339,7 +392,7 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
           <input
             className="crm-search"
             value={query}
-            placeholder="חיפוש בלשונית"
+            placeholder="חיפוש בכל ה-CRM"
             onChange={(event) => {
               setQuery(event.target.value);
               setShown(40);
@@ -420,9 +473,28 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
         </div>
       ) : null}
       <div className="crm-section-title">
-        <h2>{BILLING_LABEL[board] || (board === "הזמנות חדשות-ומשימות" ? "הזמנות" : board)}</h2>
-        <b>{counts[board] || 0}</b>
+        <h2>{hits ? "תוצאות חיפוש" : BILLING_LABEL[board] || (board === "הזמנות חדשות-ומשימות" ? "הזמנות" : board)}</h2>
+        <b>{hits ? hits.length : counts[board] || 0}</b>
       </div>
+      {hits ? (
+        <div className="crm-hits">
+          {searching ? <p className="crm-empty">מחפש...</p> : null}
+          {!searching && !hits.length ? <p className="crm-empty">לא נמצא בכל ה-CRM</p> : null}
+          {searchGroups(hits).map((group) => (
+            <article key={group[0].id} className="crm-hit">
+              <strong>{group[0].name}</strong>
+              {group[0].fields["עיר"] ? <span>{group[0].fields["עיר"]}</span> : null}
+              <div className="crm-hit-places">
+                {group.map((row) => (
+                  <button key={row.id} type="button" onClick={() => open(row)}>
+                    {group.length > 1 ? `מופיע ב${placeLabel(place(row))}` : placeLabel(place(row))}
+                  </button>
+                ))}
+              </div>
+            </article>
+          ))}
+        </div>
+      ) : (
       <div className="crm-list">
         {board === HISTORY ? (
           <div className="crm-head task">
@@ -544,7 +616,8 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
         }) : null}
         {cache[board] && !visible.length ? <p className="crm-empty">אין רשומות בלשונית הזו</p> : null}
       </div>
-      {shown < visible.length && (
+      )}
+      {!hits && shown < visible.length && (
         <button type="button" className="crm-more" onClick={() => setShown((count) => count + 40)}>
           עוד {Math.min(40, visible.length - shown)}
         </button>
