@@ -979,21 +979,41 @@ function ChoiceField({
   const [open, setOpen] = useState(false);
   const [adding, setAdding] = useState(false);
   const [custom, setCustom] = useState("");
+  const [search, setSearch] = useState("");
+  const searchRef = useRef<HTMLInputElement>(null);
   const list = includeValue && value && !options.includes(value) ? [value, ...options] : options;
+  const needle = search.trim();
+  const shown = needle ? list.filter((option) => option.includes(needle)) : list;
   return (
     <span className="crm-choice">
-      <button type="button" className={open ? "crm-choice-btn is-open" : "crm-choice-btn"} onClick={() => { setOpen((current) => !current); setAdding(false); }}>
+      <button type="button" className={open ? "crm-choice-btn is-open" : "crm-choice-btn"} onClick={() => {
+        setOpen((current) => {
+          const next = !current;
+          if (next) window.setTimeout(() => searchRef.current?.focus(), 0);
+          return next;
+        });
+        setAdding(false);
+        setSearch("");
+      }}>
         {value || "בחירה"}
       </button>
       {open ? (
         <span className="crm-choice-menu">
+          <input
+            ref={searchRef}
+            className="crm-choice-search"
+            value={search}
+            placeholder="חיפוש"
+            onChange={(event) => setSearch(event.target.value)}
+          />
           <span className="crm-choice-options">
-            <button type="button" onClick={() => { onChange(""); setOpen(false); }}>בחירה</button>
-            {list.map((option) => (
-              <button key={option} type="button" className={option === value ? "is-on" : undefined} onClick={() => { onChange(option); setOpen(false); }}>
+            {!needle ? <button type="button" onClick={() => { onChange(""); setOpen(false); setSearch(""); }}>בחירה</button> : null}
+            {shown.map((option) => (
+              <button key={option} type="button" className={option === value ? "is-on" : undefined} onClick={() => { onChange(option); setOpen(false); setSearch(""); }}>
                 {option}
               </button>
             ))}
+            {needle && !shown.length ? <span className="crm-choice-empty">אין תוצאות</span> : null}
           </span>
           <button type="button" className="crm-choice-add" onClick={() => setAdding(true)}>הוספת ערך חדש</button>
           {adding ? (
