@@ -663,7 +663,6 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
             {searching ? <p className="crm-empty">מחפש...</p> : null}
             {!searching && !hits.length ? <p className="crm-empty">לא נמצא בכל ה-CRM</p> : null}
             {hits.map((row) => {
-              const shared = hits.some((item) => item.id !== row.id && item.name.trim() === row.name.trim());
               const city = row.fields["עיר"];
               const kind = row.fields["סוג לקוח"];
               const status = row.fields["סטטוס"];
@@ -677,7 +676,7 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
                 <button key={row.id} type="button" className="crm-line active" onClick={() => open(row)}>
                   <strong className="crm-name">
                     {row.name}
-                    {shared ? <small>{`מופיע ב${placeLabel(place(row))}`}</small> : null}
+                    <small>{`מופיע ב${placeLabel(place(row))}`}</small>
                   </strong>
                   <span>{city}</span>
                   <span>{kind}</span>
