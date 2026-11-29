@@ -120,7 +120,8 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
   const orderRef = useRef<number[]>([]);
   const skipClick = useRef(false);
   const holdTimer = useRef(0);
-  const holdRef = useRef<{ id: number; x: number; y: number; pointerId: number; target: HTMLElement; ready: boolean } | null>(null);
+  const holdRef = useRef<{ id: number; x: number; y: number; ready: boolean } | null>(null);
+  const stopListen = useRef<(() => void) | null>(null);
 
   const choices = useMemo(() => {
     const map: Record<string, string[]> = {};
@@ -166,44 +167,12 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
     return [...picked, ...rest];
   }, [visible, dragOrder]);
 
-  function pressDown(event: React.PointerEvent<HTMLElement>, id: number) {
-    if (query.trim() || filterValue) return;
-    const tag = (event.target as HTMLElement).tagName;
-    if (tag === "SELECT" || tag === "OPTION" || tag === "INPUT" || tag === "TEXTAREA") return;
-    holdRef.current = { id, x: event.clientX, y: event.clientY, pointerId: event.pointerId, target: event.currentTarget, ready: false };
-    window.clearTimeout(holdTimer.current);
-    holdTimer.current = window.setTimeout(() => {
-      const hold = holdRef.current;
-      if (!hold || hold.id !== id) return;
-      hold.ready = true;
-      try { hold.target.setPointerCapture(hold.pointerId); } catch { /* already released */ }
-      orderRef.current = (dragOrder || visible.map((row) => row.id)).slice();
-      dragRef.current = { id, moved: false };
-      setDragId(id);
-      if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") navigator.vibrate(15);
-    }, 450);
-  }
-
-  function pressMove(event: React.PointerEvent<HTMLElement>) {
-    const hold = holdRef.current;
-    if (hold && !hold.ready) {
-      if (Math.abs(event.clientX - hold.x) > 10 || Math.abs(event.clientY - hold.y) > 10) {
-        window.clearTimeout(holdTimer.current);
-        holdRef.current = null;
-      }
-      return;
-    }
+  function placeFinger(x: number, y: number) {
+    if (y > window.innerHeight - 80) window.scrollBy(0, 18);
+    else if (y < 110) window.scrollBy(0, -18);
     const drag = dragRef.current;
     if (!drag) return;
-    if (event.clientY > window.innerHeight - 72) window.scrollBy(0, 16);
-    else if (event.clientY < 120) window.scrollBy(0, -16);
-    const list = event.currentTarget.closest(".crm-list");
-    if (list) {
-      const box = list.getBoundingClientRect();
-      if (event.clientY > box.bottom - 36) list.scrollTop += 16;
-      else if (event.clientY < box.top + 36) list.scrollTop -= 16;
-    }
-    const over = Number((document.elementFromPoint(event.clientX, event.clientY)?.closest("[data-row]") as HTMLElement | null)?.dataset.row || 0);
+    const over = Number((document.elementFromPoint(x, y)?.closest("[data-row]") as HTMLElement | null)?.dataset.row || 0);
     if (!over || over === drag.id) return;
     const base = orderRef.current;
     const from = base.indexOf(drag.id);
@@ -217,15 +186,17 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
     setDragOrder(next);
   }
 
-  function pressUp() {
+  function finishDrag() {
     window.clearTimeout(holdTimer.current);
+    stopListen.current?.();
+    stopListen.current = null;
     const hold = holdRef.current;
     holdRef.current = null;
     if (!hold?.ready) return;
     skipClick.current = true;
     window.setTimeout(() => {
       skipClick.current = false;
-    }, 400);
+    }, 500);
     const drag = dragRef.current;
     dragRef.current = null;
     setDragId(0);
@@ -251,13 +222,72 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
     }).catch(() => setNote("שמירת הסדר נכשלה"));
   }
 
+  function pressDown(event: React.PointerEvent<HTMLElement>, id: number) {
+    if (query.trim() || filterValue) return;
+    const tag = (event.target as HTMLElement).tagName;
+    if (tag === "SELECT" || tag === "OPTION" || tag === "INPUT" || tag === "TEXTAREA") return;
+    stopListen.current?.();
+    holdRef.current = { id, x: event.clientX, y: event.clientY, ready: false };
+    const touch = event.pointerType === "touch";
+    const point = (ev: Event) => {
+      if ("touches" in ev) {
+        const finger = (ev as TouchEvent).touches[0] || (ev as TouchEvent).changedTouches[0];
+        return finger ? { x: finger.clientX, y: finger.clientY } : null;
+      }
+      const pointer = ev as PointerEvent;
+      return { x: pointer.clientX, y: pointer.clientY };
+    };
+    const onMove = (ev: Event) => {
+      const at = point(ev);
+      if (!at) return;
+      const hold = holdRef.current;
+      if (hold && !hold.ready) {
+        if (Math.abs(at.x - hold.x) > 18 || Math.abs(at.y - hold.y) > 18) {
+          window.clearTimeout(holdTimer.current);
+          holdRef.current = null;
+          stopListen.current?.();
+          stopListen.current = null;
+        }
+        return;
+      }
+      if (!dragRef.current) return;
+      if (ev.cancelable) ev.preventDefault();
+      placeFinger(at.x, at.y);
+    };
+    const onEnd = () => finishDrag();
+    if (touch) {
+      window.addEventListener("touchmove", onMove, { passive: false });
+      window.addEventListener("touchend", onEnd);
+      window.addEventListener("touchcancel", onEnd);
+      stopListen.current = () => {
+        window.removeEventListener("touchmove", onMove);
+        window.removeEventListener("touchend", onEnd);
+        window.removeEventListener("touchcancel", onEnd);
+      };
+    } else {
+      window.addEventListener("pointermove", onMove);
+      window.addEventListener("pointerup", onEnd);
+      stopListen.current = () => {
+        window.removeEventListener("pointermove", onMove);
+        window.removeEventListener("pointerup", onEnd);
+      };
+    }
+    window.clearTimeout(holdTimer.current);
+    holdTimer.current = window.setTimeout(() => {
+      const hold = holdRef.current;
+      if (!hold || hold.id !== id) return;
+      hold.ready = true;
+      orderRef.current = (dragOrder || visible.map((row) => row.id)).slice();
+      dragRef.current = { id, moved: false };
+      setDragId(id);
+      if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") navigator.vibrate(15);
+    }, 380);
+  }
+
   function rowDrag(id: number) {
     if (query.trim() || filterValue) return {};
     return {
       onPointerDown: (event: React.PointerEvent<HTMLElement>) => pressDown(event, id),
-      onPointerMove: pressMove,
-      onPointerUp: pressUp,
-      onPointerCancel: pressUp,
       onContextMenu: (event: React.MouseEvent) => event.preventDefault(),
     };
   }
@@ -276,6 +306,11 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
     setFilterValue("");
     setDragOrder(null);
   }, [board]);
+
+  useEffect(() => () => {
+    window.clearTimeout(holdTimer.current);
+    stopListen.current?.();
+  }, []);
 
   useEffect(() => {
     if (cache[board]) return;
