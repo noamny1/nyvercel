@@ -24,13 +24,14 @@ function fieldsOf(value: unknown, name: string) {
 export async function loadBoard(board: string) {
   const rows = await prisma.crmClient.findMany({
     where: board === HISTORY ? { board: { in: [...TASKS, HISTORY] } } : { board },
-    select: { id: true, name: true, board: true, createdAt: true, fields: true },
+    select: { id: true, name: true, board: true, sort: true, createdAt: true, fields: true },
   });
   return rows
     .map((client) => ({
       id: client.id,
       board: client.board || "כתובות פעילות",
       name: client.name,
+      sort: client.sort || 0,
       createdAt: client.createdAt.toISOString(),
       fields: fieldsOf(client.fields, client.name),
     }))

@@ -331,6 +331,7 @@ model CrmClient {
   paidUntil      String?
   mondayId       String?
   board          String    @default("")
+  sort           Int       @default(0)
   fields         Json?
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt

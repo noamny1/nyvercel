@@ -36,6 +36,17 @@ export async function GET(req: Request) {
   return NextResponse.json({ rows: await loadBoard(board) });
 }
 
+export async function PUT(req: Request) {
+  const block = await denied();
+  if (block) return block;
+  const body = await req.json().catch(() => ({}));
+  const ids = [...new Set((Array.isArray(body.ids) ? body.ids : []).map(Number).filter((id: number) => Number.isInteger(id) && id > 0))].slice(0, 5000);
+  if (!ids.length) return NextResponse.json({ error: "empty" }, { status: 400 });
+  const values = ids.map((id, index) => `(${id}::int, ${index + 1}::int)`).join(",");
+  await prisma.$executeRawUnsafe(`UPDATE "CrmClient" AS c SET sort = v.sort FROM (VALUES ${values}) AS v(id, sort) WHERE c.id = v.id`);
+  return NextResponse.json({ ok: true });
+}
+
 export async function POST(req: Request) {
   const block = await denied();
   if (block) return block;

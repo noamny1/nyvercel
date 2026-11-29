@@ -134,7 +134,10 @@
 .crm-head { position: sticky; top: 0; z-index: 1; background: #5a1f2b; color: #f3e6c4; font-size: 13px; font-weight: 800; }
 .crm-app .crm-line { width: 100%; text-align: right; background: #fff; color: #1c1412; border: 0; border-bottom: 1px solid #f0e8e0; border-radius: 0; }
 .crm-app .crm-line:hover { background: #fbf7f1; }
-.crm-app .crm-line .crm-name { font-size: 16px; }
+.crm-app .crm-line .crm-name { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 16px; }
+.crm-app .crm-line .crm-name small { flex-basis: 100%; }
+.crm-grip { flex: 0 0 auto; width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; background: #f3e6c4; color: #5a1f2b; font-style: normal; font-size: 16px; line-height: 1; touch-action: none; cursor: grab; }
+.crm-app .crm-line.dragging { background: #f7efe3; }
 .crm-app .crm-line span { color: #5c534e; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .crm-app .crm-line .crm-pay { color: #5a1f2b; font-weight: 700; }
 .crm-app .crm-line .crm-pill { max-width: 100%; }
