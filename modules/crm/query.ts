@@ -22,16 +22,26 @@ function fieldsOf(value: unknown, name: string) {
 }
 
 export async function loadBoard(board: string) {
+  try {
+    return await loadBoardRows(board, true);
+  } catch (error) {
+    const code = error && typeof error === "object" && "code" in error ? String(error.code) : "";
+    if (code !== "P2022") throw error;
+    return loadBoardRows(board, false);
+  }
+}
+
+async function loadBoardRows(board: string, withSort: boolean) {
   const rows = await prisma.crmClient.findMany({
     where: board === HISTORY ? { board: { in: [...TASKS, HISTORY] } } : { board },
-    select: { id: true, name: true, board: true, sort: true, createdAt: true, fields: true },
+    select: { id: true, name: true, board: true, createdAt: true, fields: true, ...(withSort ? { sort: true } : {}) },
   });
   return rows
     .map((client) => ({
       id: client.id,
       board: client.board || "כתובות פעילות",
       name: client.name,
-      sort: client.sort || 0,
+      sort: "sort" in client ? Number(client.sort) || 0 : 0,
       createdAt: client.createdAt.toISOString(),
       fields: fieldsOf(client.fields, client.name),
     }))
