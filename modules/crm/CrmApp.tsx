@@ -515,8 +515,7 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
           {hits.length ? (
             <div className="crm-hit-sum">
               <strong>סיכום</strong>
-              <span>תשלום חודשי ₪ {moneyText(fieldTotal(hits, "תשלום חודשי"))}</span>
-              <span>תשלום חודשי 2 ₪ {moneyText(fieldTotal(hits, "תשלום חודשי 2"))}</span>
+              <span>₪ {moneyText(fieldTotal(hits, "תשלום חודשי") + fieldTotal(hits, "תשלום חודשי 2"))}</span>
             </div>
           ) : null}
         </div>
