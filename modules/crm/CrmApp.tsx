@@ -497,10 +497,12 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
             const shared = hits.some((item) => item.id !== row.id && item.name.trim() === row.name.trim());
             const monthly = (row.fields["תשלום חודשי"] || "").trim();
             const monthly2 = (row.fields["תשלום חודשי 2"] || "").trim();
+            const kind = (row.fields["סוג לקוח"] || "").trim();
             return (
               <button key={row.id} type="button" className="crm-hit" onClick={() => open(row)}>
                 <span className="crm-hit-copy">
                   <strong>{row.name}</strong>
+                  {kind ? <small className="crm-hit-kind">{kind}</small> : null}
                   <em>{[row.fields["עיר"], shared ? `מופיע ב${placeLabel(place(row))}` : placeLabel(place(row))].filter(Boolean).join(" · ")}</em>
                 </span>
                 {monthly || monthly2 ? (
