@@ -30,6 +30,29 @@ function place(row: CrmRow) {
   return row.board;
 }
 
+function moneyNumber(value: string | undefined) {
+  const number = Number(String(value || "").replace(/[^\d.-]/g, ""));
+  return Number.isFinite(number) ? number : 0;
+}
+
+function moneyText(value: number) {
+  return value.toLocaleString("he-IL", { maximumFractionDigits: 2 });
+}
+
+function fieldTotal(rows: CrmRow[], key: string) {
+  const seen = new Set<string>();
+  let total = 0;
+  for (const row of rows) {
+    const amount = moneyNumber(row.fields[key]);
+    if (!amount) continue;
+    const mark = `${row.name.trim()}|${amount}`;
+    if (seen.has(mark)) continue;
+    seen.add(mark);
+    total += amount;
+  }
+  return total;
+}
+
 function placeLabel(board: string) {
   if (board === "הזמנות חדשות-ומשימות") return "הזמנות";
   return BILLING_LABEL[board] || board;
@@ -472,13 +495,30 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
           {!searching && !hits.length ? <p className="crm-empty">לא נמצא בכל ה-CRM</p> : null}
           {hits.map((row) => {
             const shared = hits.some((item) => item.id !== row.id && item.name.trim() === row.name.trim());
+            const monthly = (row.fields["תשלום חודשי"] || "").trim();
+            const monthly2 = (row.fields["תשלום חודשי 2"] || "").trim();
             return (
               <button key={row.id} type="button" className="crm-hit" onClick={() => open(row)}>
-                <strong>{row.name}</strong>
-                <span>{[row.fields["עיר"], shared ? `מופיע ב${placeLabel(place(row))}` : placeLabel(place(row))].filter(Boolean).join(" · ")}</span>
+                <span className="crm-hit-copy">
+                  <strong>{row.name}</strong>
+                  <em>{[row.fields["עיר"], shared ? `מופיע ב${placeLabel(place(row))}` : placeLabel(place(row))].filter(Boolean).join(" · ")}</em>
+                </span>
+                {monthly || monthly2 ? (
+                  <span className="crm-hit-pay">
+                    {monthly ? <b><small>חודשי</small>₪ {monthly}</b> : null}
+                    {monthly2 ? <b><small>חודשי 2</small>₪ {monthly2}</b> : null}
+                  </span>
+                ) : null}
               </button>
             );
           })}
+          {hits.length ? (
+            <div className="crm-hit-sum">
+              <strong>סיכום</strong>
+              <span>תשלום חודשי ₪ {moneyText(fieldTotal(hits, "תשלום חודשי"))}</span>
+              <span>תשלום חודשי 2 ₪ {moneyText(fieldTotal(hits, "תשלום חודשי 2"))}</span>
+            </div>
+          ) : null}
         </div>
       ) : (
       <div className="crm-list">
