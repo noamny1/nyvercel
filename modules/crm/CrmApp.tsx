@@ -490,37 +490,53 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
         <b>{hits ? hits.length : counts[board] || 0}</b>
       </div>
       {hits ? (
-        <div className="crm-hits">
-          {searching ? <p className="crm-empty">מחפש...</p> : null}
-          {!searching && !hits.length ? <p className="crm-empty">לא נמצא בכל ה-CRM</p> : null}
-          {hits.map((row) => {
-            const shared = hits.some((item) => item.id !== row.id && item.name.trim() === row.name.trim());
-            const monthly = (row.fields["תשלום חודשי"] || "").trim();
-            const monthly2 = (row.fields["תשלום חודשי 2"] || "").trim();
-            const kind = (row.fields["סוג לקוח"] || "").trim();
-            return (
-              <button key={row.id} type="button" className="crm-hit" onClick={() => open(row)}>
-                <span className="crm-hit-copy">
-                  <strong>{row.name}</strong>
-                  {kind ? <small className="crm-hit-kind">{kind}</small> : null}
-                  <em>{[row.fields["עיר"], shared ? `מופיע ב${placeLabel(place(row))}` : placeLabel(place(row))].filter(Boolean).join(" · ")}</em>
-                </span>
-                {monthly || monthly2 ? (
-                  <span className="crm-hit-pay">
-                    {monthly ? <b><small>חודשי</small>₪ {monthly}</b> : null}
-                    {monthly2 ? <b><small>חודשי 2</small>₪ {monthly2}</b> : null}
-                  </span>
-                ) : null}
-              </button>
-            );
-          })}
+        <>
+          <div className="crm-list">
+            <div className="crm-head active">
+              <span>כתובת</span>
+              <span>עיר</span>
+              <span>סוג לקוח</span>
+              <span>הערות</span>
+              <span>אמצעי תשלום</span>
+              <span>תשלום</span>
+              <span>סטטוס</span>
+            </div>
+            {searching ? <p className="crm-empty">מחפש...</p> : null}
+            {!searching && !hits.length ? <p className="crm-empty">לא נמצא בכל ה-CRM</p> : null}
+            {hits.map((row) => {
+              const shared = hits.some((item) => item.id !== row.id && item.name.trim() === row.name.trim());
+              const city = row.fields["עיר"];
+              const kind = row.fields["סוג לקוח"];
+              const status = row.fields["סטטוס"];
+              const monthly = (row.fields["תשלום חודשי"] || "").trim();
+              const monthly2 = (row.fields["תשלום חודשי 2"] || "").trim();
+              const extra = row.fields["הערות"] || row.fields["תכולת העבודה"];
+              const method = row.fields["אמצעי תשלום"] || "";
+              const tone = /פעיל|בוצע|שולם/.test(status || "") ? "ok" : /סירוב|ניתוק|לא שולם|החזר/.test(status || "") ? "bad" : "wait";
+              const pay = [monthly ? `₪ ${monthly}` : "", monthly2 ? `₪ ${monthly2}` : ""].filter(Boolean).join(" · ");
+              return (
+                <button key={row.id} type="button" className="crm-line active" onClick={() => open(row)}>
+                  <strong className="crm-name">
+                    {row.name}
+                    {shared ? <small>{`מופיע ב${placeLabel(place(row))}`}</small> : null}
+                  </strong>
+                  <span>{city}</span>
+                  <span>{kind}</span>
+                  <span className="crm-note-line">{extra}</span>
+                  <span>{method}</span>
+                  <span className="crm-pay">{pay}</span>
+                  {status ? <i className={`crm-pill ${tone}`}>{status}</i> : <span />}
+                </button>
+              );
+            })}
+          </div>
           {hits.length ? (
             <div className="crm-hit-sum">
               <strong>סיכום</strong>
               <span>₪ {moneyText(fieldTotal(hits, "תשלום חודשי") + fieldTotal(hits, "תשלום חודשי 2"))}</span>
             </div>
           ) : null}
-        </div>
+        </>
       ) : (
       <div className="crm-list">
         {board === HISTORY ? (
