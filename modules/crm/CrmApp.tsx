@@ -34,17 +34,6 @@ function placeLabel(board: string) {
   if (board === "הזמנות חדשות-ומשימות") return "הזמנות";
   return BILLING_LABEL[board] || board;
 }
-
-function searchGroups(rows: CrmRow[]) {
-  const groups = new Map<string, CrmRow[]>();
-  for (const row of rows) {
-    const key = row.name.trim().replace(/\s+/g, " ");
-    const list = groups.get(key) || [];
-    list.push(row);
-    groups.set(key, list);
-  }
-  return [...groups.values()];
-}
 const BILLING = ["חיוב מס\"ב 16 לחודש", "הוראות קבע וועד", "העברות בנקאיות חברות ניהול", "ארנון תשלומים"];
 const BILLING_LABEL: Record<string, string> = {
   "חיוב מס\"ב 16 לחודש": "מס\"ב 16",
@@ -480,19 +469,15 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
         <div className="crm-hits">
           {searching ? <p className="crm-empty">מחפש...</p> : null}
           {!searching && !hits.length ? <p className="crm-empty">לא נמצא בכל ה-CRM</p> : null}
-          {searchGroups(hits).map((group) => (
-            <article key={group[0].id} className="crm-hit">
-              <strong>{group[0].name}</strong>
-              {group[0].fields["עיר"] ? <span>{group[0].fields["עיר"]}</span> : null}
-              <div className="crm-hit-places">
-                {group.map((row) => (
-                  <button key={row.id} type="button" onClick={() => open(row)}>
-                    {group.length > 1 ? `מופיע ב${placeLabel(place(row))}` : placeLabel(place(row))}
-                  </button>
-                ))}
-              </div>
-            </article>
-          ))}
+          {hits.map((row) => {
+            const shared = hits.some((item) => item.id !== row.id && item.name.trim() === row.name.trim());
+            return (
+              <button key={row.id} type="button" className="crm-hit" onClick={() => open(row)}>
+                <strong>{row.name}</strong>
+                <span>{[row.fields["עיר"], shared ? `מופיע ב${placeLabel(place(row))}` : placeLabel(place(row))].filter(Boolean).join(" · ")}</span>
+              </button>
+            );
+          })}
         </div>
       ) : (
       <div className="crm-list">
