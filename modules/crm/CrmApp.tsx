@@ -373,6 +373,7 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
         <div className="crm-top-row">
           <h1>CRM</h1>
           <div className="crm-top-links">
+            <button type="button" className="crm-backup" onClick={() => window.location.reload()}>רענון</button>
             <a className="crm-backup" href="/api/crm/export">גיבוי לאקסל</a>
             <a href="/admin">לניהול המסכים</a>
           </div>
