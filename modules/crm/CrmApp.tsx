@@ -55,6 +55,51 @@ function fieldTotal(rows: CrmRow[], key: string) {
   return total;
 }
 
+function statusPaint(value: string) {
+  const text = value.trim();
+  const known: Record<string, { bg: string; fg: string }> = {
+    "פעיל": { bg: "#00e676", fg: "#053d16" },
+    "בתהליך מעבר דירה": { bg: "#fbbf24", fg: "#78350f" },
+    "בוצע הכל ממתין לאינטרנט": { bg: "#60a5fa", fg: "#1e3a8a" },
+    "נשלח לנופר ממתין לניתוק": { bg: "#ea580c", fg: "#fff7ed" },
+    "נשלח לנופר ממתינין לניתוק": { bg: "#ea580c", fg: "#fff7ed" },
+    "בטיפול יובל": { bg: "#c084fc", fg: "#581c87" },
+    "בטיפול נועם": { bg: "#818cf8", fg: "#312e81" },
+    "חיוב חד פעמי": { bg: "#f59e0b", fg: "#78350f" },
+    "לשלוח לנופר לניתוק": { bg: "#fb923c", fg: "#7c2d12" },
+    "סירוב אשראי": { bg: "#f87171", fg: "#7f1d1d" },
+    "החזר מסב": { bg: "#dc2626", fg: "#fff" },
+    "החזר מס\"ב": { bg: "#dc2626", fg: "#fff" },
+    "להזמין קו": { bg: "#22d3ee", fg: "#164e63" },
+    "בוצע": { bg: "#4ade80", fg: "#14532d" },
+    "נשלח": { bg: "#38bdf8", fg: "#0c4a6e" },
+    "פירוק וניתוק בוצעו": { bg: "#a8a29e", fg: "#292524" },
+  };
+  if (known[text]) return known[text];
+  if (/סירוב/.test(text)) return { bg: "#f87171", fg: "#7f1d1d" };
+  if (/החזר/.test(text)) return { bg: "#dc2626", fg: "#fff" };
+  if (/פירוק/.test(text)) return { bg: "#a8a29e", fg: "#292524" };
+  if (/ניתוק/.test(text)) return { bg: "#fb923c", fg: "#7c2d12" };
+  if (/מעבר/.test(text)) return { bg: "#fbbf24", fg: "#78350f" };
+  if (/אינטרנט/.test(text)) return { bg: "#60a5fa", fg: "#1e3a8a" };
+  if (/יובל/.test(text)) return { bg: "#c084fc", fg: "#581c87" };
+  if (/נועם/.test(text)) return { bg: "#818cf8", fg: "#312e81" };
+  if (/חיוב/.test(text)) return { bg: "#f59e0b", fg: "#78350f" };
+  if (/קו/.test(text)) return { bg: "#22d3ee", fg: "#164e63" };
+  if (/בוצע|שולם/.test(text)) return { bg: "#4ade80", fg: "#14532d" };
+  if (/נשלח/.test(text)) return { bg: "#38bdf8", fg: "#0c4a6e" };
+  if (/פעיל/.test(text)) return { bg: "#00e676", fg: "#053d16" };
+  const palette = [
+    { bg: "#f9a8d4", fg: "#831843" },
+    { bg: "#a7f3d0", fg: "#065f46" },
+    { bg: "#fde68a", fg: "#854d0e" },
+    { bg: "#c4b5fd", fg: "#4c1d95" },
+  ];
+  let hash = 0;
+  for (const ch of text) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
+  return palette[hash % palette.length];
+}
+
 function placeLabel(board: string) {
   if (board === "הזמנות חדשות-ומשימות") return "הזמנות";
   return BILLING_LABEL[board] || board;
@@ -780,7 +825,6 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
               const monthly2 = (row.fields["תשלום חודשי 2"] || "").trim();
               const extra = row.fields["הערות"] || row.fields["תכולת העבודה"];
               const method = row.fields["אמצעי תשלום"] || "";
-              const tone = /פעיל|בוצע|שולם/.test(status || "") ? "ok" : /סירוב|ניתוק|לא שולם|החזר/.test(status || "") ? "bad" : "wait";
               const pay = [monthly ? `₪ ${monthly}` : "", monthly2 ? `₪ ${monthly2}` : ""].filter(Boolean).join(" · ");
               return (
                 <button key={row.id} type="button" className="crm-line active" onClick={() => open(row)}>
@@ -793,7 +837,7 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
                   <span className="crm-note-line">{extra}</span>
                   <span>{method}</span>
                   <span className="crm-pay">{pay}</span>
-                  {status ? <i className={`crm-pill ${tone}`}>{status}</i> : <span />}
+                  {status ? <i className="crm-pill" style={{ background: statusPaint(status).bg, color: statusPaint(status).fg }}>{status}</i> : <span />}
                 </button>
               );
             })}
@@ -884,7 +928,6 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
           const extra = row.fields["הערות"] || row.fields["תכולת העבודה"];
           const account = row.fields["מס חשבון בנק"] || row.fields["מספר חשבון"] || "";
           const method = row.fields["אמצעי תשלום"] || "";
-          const tone = /פעיל|בוצע|שולם/.test(status || "") ? "ok" : /סירוב|ניתוק|לא שולם|החזר/.test(status || "") ? "bad" : "wait";
           const standing = row.board === "הוראות קבע וועד";
           if (standing) {
             return (
@@ -921,7 +964,7 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
               <span className="crm-note-line">{extra}</span>
               {row.board === "כתובות פעילות" ? <span>{method}</span> : null}
               <span className="crm-pay">{pay ? `₪ ${pay}` : ""}</span>
-              {status ? <i className={`crm-pill ${tone}`}>{status}</i> : <span />}
+              {status ? <i className="crm-pill" style={{ background: statusPaint(status).bg, color: statusPaint(status).fg }}>{status}</i> : <span />}
             </button>
           );
         }) : null}
@@ -953,7 +996,7 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
               ) : (
                 <>
                   {draft["עיר"] ? <span>{draft["עיר"]}</span> : null}
-                  {draft["סטטוס"] ? <span className={/פעיל|בוצע|שולם/.test(draft["סטטוס"]) ? "ok" : /סירוב|ניתוק|החזר/.test(draft["סטטוס"]) ? "bad" : "wait"}>{draft["סטטוס"]}</span> : null}
+                  {draft["סטטוס"] ? <span style={{ background: statusPaint(draft["סטטוס"]).bg, color: statusPaint(draft["סטטוס"]).fg }}>{draft["סטטוס"]}</span> : null}
                   {draft["תשלום חודשי"] ? <span className="pay">₪ {draft["תשלום חודשי"]}</span> : null}
                 </>
               )}
@@ -1032,6 +1075,7 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
                       value={draft[key] || ""}
                       options={choices[key] || []}
                       includeValue={key !== "עיר" || isCity(draft[key] || "")}
+                      paint={key === "סטטוס" ? statusPaint : undefined}
                       onChange={(value) => setDraft((current) => ({ ...current, [key]: value }))}
                       onAdd={(value) => {
                         setAddedChoices((current) => ({
@@ -1081,12 +1125,14 @@ function ChoiceField({
   value,
   options,
   includeValue = true,
+  paint,
   onChange,
   onAdd,
 }: {
   value: string;
   options: string[];
   includeValue?: boolean;
+  paint?: (value: string) => { bg: string; fg: string };
   onChange: (value: string) => void;
   onAdd: (value: string) => void;
 }) {
@@ -1098,9 +1144,10 @@ function ChoiceField({
   const list = includeValue && value && !options.includes(value) ? [value, ...options] : options;
   const needle = search.trim();
   const shown = needle ? list.filter((option) => option.includes(needle)) : list;
+  const tone = value && paint ? paint(value) : null;
   return (
     <span className="crm-choice">
-      <button type="button" className={open ? "crm-choice-btn is-open" : "crm-choice-btn"} onClick={() => {
+      <button type="button" className={open ? "crm-choice-btn is-open" : "crm-choice-btn"} style={tone ? { backgroundColor: tone.bg, color: tone.fg, fontWeight: 800, borderColor: tone.fg } : undefined} onClick={() => {
         setOpen((current) => {
           const next = !current;
           if (next) window.setTimeout(() => searchRef.current?.focus(), 0);
@@ -1122,11 +1169,14 @@ function ChoiceField({
           />
           <span className="crm-choice-options">
             {!needle ? <button type="button" onClick={() => { onChange(""); setOpen(false); setSearch(""); }}>בחירה</button> : null}
-            {shown.map((option) => (
-              <button key={option} type="button" className={option === value ? "is-on" : undefined} onClick={() => { onChange(option); setOpen(false); setSearch(""); }}>
-                {option}
-              </button>
-            ))}
+            {shown.map((option) => {
+              const color = paint?.(option);
+              return (
+                <button key={option} type="button" className={option === value ? "is-on has-tone" : color ? "has-tone" : undefined} style={color ? { background: color.bg, color: color.fg, fontWeight: 800 } : undefined} onClick={() => { onChange(option); setOpen(false); setSearch(""); }}>
+                  {option}
+                </button>
+              );
+            })}
             {needle && !shown.length ? <span className="crm-choice-empty">אין תוצאות</span> : null}
           </span>
           <button type="button" className="crm-choice-add" onClick={() => setAdding(true)}>הוספת ערך חדש</button>

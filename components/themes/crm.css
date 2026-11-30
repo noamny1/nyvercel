@@ -163,6 +163,8 @@
 .crm-choice-empty { padding: 10px 12px; color: #8a817b; font-size: 14px; }
 .crm-app .crm-choice-menu button { text-align: right; background: #fff; color: #1c1412; padding: 10px 12px; border-radius: 0; }
 .crm-app .crm-choice-menu button.is-on { background: #f6f3ef; }
+.crm-app .crm-choice-menu button.has-tone { margin: 4px 8px; width: calc(100% - 16px); border-radius: 10px; }
+.crm-app .crm-choice-menu button.has-tone.is-on { box-shadow: inset -4px 0 0 currentColor; }
 .crm-app .crm-choice-add { background: #f3e6c4 !important; color: #5a1f2b !important; font-weight: 800; }
 .crm-add-choice { display: flex; gap: 8px; margin: 8px; }
 .crm-add-choice input { flex: 1; }
