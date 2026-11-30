@@ -75,3 +75,14 @@ ${sheets.join("\n")}
 </Workbook>`;
   return { filename: `crm-${day}.xls`, xml: xmlBody, count: rows.length };
 }
+
+export function crmListFile(name: string, rows: WorkRow[]) {
+  const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem" }).format(new Date());
+  const used = new Set<string>();
+  const xmlBody = `<?xml version="1.0" encoding="UTF-8"?>
+<?mso-application progid="Excel.Sheet"?>
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
+${sheet(sheetName(name, used), rows, false)}
+</Workbook>`;
+  return { filename: `crm-${day}.xls`, xml: xmlBody, count: rows.length };
+}

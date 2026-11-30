@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { BOARD_FIELDS, BOARDS } from "@/modules/crm/boards";
 import { isPaid, PAID, recentPayMonths, UNPAID } from "@/modules/crm/pay-months";
 import { CHOICE_FIELDS, HISTORY, TASKS } from "@/modules/crm/query";
+import { crmListFile } from "@/modules/crm/workbook";
 
 export type CrmRow = {
   id: number;
@@ -579,6 +580,18 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
     );
   }
 
+  function downloadFiltered() {
+    const book = crmListFile(filterValue || board, visible.map((row) => ({ id: row.id, board: row.board, name: row.name, fields: row.fields })));
+    const blob = new Blob([book.xml], { type: "application/vnd.ms-excel;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    const safe = `${filterKey}-${filterValue}`.replace(/[\\/:*?"<>|]+/g, " ").trim().slice(0, 60);
+    link.href = url;
+    link.download = `${safe || "crm"}.xls`;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
   return (
     <div className="crm-app" dir="rtl">
       <header className="crm-top">
@@ -628,6 +641,9 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
               <option value="">כל הערכים</option>
               {filterValues.map((value) => <option key={value} value={value}>{value}</option>)}
             </select>
+            {filterValue ? (
+              <button type="button" className="crm-filter-export" onClick={downloadFiltered}>הורדה לאקסל ({visible.length})</button>
+            ) : null}
           </div>
         ) : null}
       </header>
