@@ -985,8 +985,10 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
       {editing && (
         <div className="crm-editor">
           <div className="crm-hero">
-            <p>{editingTask ? (editing.id ? "עריכת משימה" : "משימה חדשה") : (editing.id ? "עריכת כתובת" : newLabel)}</p>
-            <h2>{draft.Name || (editingTask ? "משימה חדשה" : "כתובת חדשה")}</h2>
+            <div className="crm-hero-top">
+              <h2>{draft.Name || (editingTask ? "משימה חדשה" : "כתובת חדשה")}</h2>
+              <p>{editingTask ? (editing.id ? "עריכת משימה" : "משימה חדשה") : (editing.id ? "עריכת כתובת" : newLabel)}</p>
+            </div>
             <div className="crm-hero-pills">
               {editingTask ? (
                 <>
