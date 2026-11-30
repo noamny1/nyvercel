@@ -226,6 +226,7 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
     setDragOrder(null);
     fetch("/api/crm/clients", {
       method: "PUT",
+      cache: "no-store",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ids }),
     }).then((response) => {
@@ -327,7 +328,7 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
   useEffect(() => {
     if (cache[board]) return;
     let cancel = false;
-    fetch(`/api/crm/clients?board=${encodeURIComponent(board)}`)
+    fetch(`/api/crm/clients?board=${encodeURIComponent(board)}`, { cache: "no-store" })
       .then(async (response) => {
         const body = await response.json().catch(() => ({}));
         if (cancel) return;
@@ -356,7 +357,7 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
     let cancel = false;
     const timer = window.setTimeout(() => {
       setSearching(true);
-      fetch(`/api/crm/clients?q=${encodeURIComponent(needle)}`)
+      fetch(`/api/crm/clients?q=${encodeURIComponent(needle)}`, { cache: "no-store" })
         .then(async (response) => {
           const body = await response.json().catch(() => ({}));
           if (cancel) return;
@@ -387,21 +388,49 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
     if (needle.length < 2) return;
     setSearching(true);
     try {
-      const response = await fetch(`/api/crm/clients?q=${encodeURIComponent(needle)}`);
+      const response = await fetch(`/api/crm/clients?q=${encodeURIComponent(needle)}`, { cache: "no-store" });
       const body = await response.json().catch(() => ({}));
       if (response.ok) setHits(body.rows || []);
-    } catch {}
+    } catch {
+      setNote("החיפוש נכשל");
+    }
     setSearching(false);
   }
 
   async function reloadBoard(boardName: string) {
+    if (!boardName) return;
     try {
-      const response = await fetch(`/api/crm/clients?board=${encodeURIComponent(boardName)}`);
+      const response = await fetch(`/api/crm/clients?board=${encodeURIComponent(boardName)}`, { cache: "no-store" });
       const body = await response.json().catch(() => ({}));
-      if (response.ok) {
-        setCache((current) => ({ ...current, [boardName]: body.rows || [] }));
-      }
+      if (response.ok) setCache((current) => ({ ...current, [boardName]: body.rows || [] }));
+    } catch {
+      setNote("הטעינה נכשלה");
+    }
+  }
+
+  async function reloadCounts() {
+    try {
+      const response = await fetch("/api/crm/clients?counts=1", { cache: "no-store" });
+      const body = await response.json().catch(() => ({}));
+      if (response.ok && body.counts) setCounts(body.counts);
     } catch {}
+  }
+
+  function applyHits(next: CrmRow | null, id: number) {
+    setHits((current) => {
+      if (!current) return current;
+      if (!next) return current.filter((row) => row.id !== id);
+      const needle = query.trim().toLowerCase();
+      const text = `${next.name} ${Object.values(next.fields).join(" ")}`.toLowerCase();
+      const keep = needle.length < 2 || text.includes(needle);
+      const rest = current.filter((row) => row.id !== next.id);
+      return keep ? [next, ...rest] : rest;
+    });
+  }
+
+  async function refreshNow() {
+    setNote("");
+    await Promise.all([reloadBoard(board), reloadCounts(), refreshSearch()]);
   }
 
   function remember(next: CrmRow, previous?: CrmRow) {
@@ -418,6 +447,7 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
       if (from === to) return current;
       return { ...current, [from]: Math.max(0, (current[from] || 0) - 1), [to]: (current[to] || 0) + 1 };
     });
+    applyHits(next, next.id);
   }
 
   function open(row: CrmRow) {
@@ -466,6 +496,7 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
     const response = await fetch(editing.id ? `/api/crm/clients/${editing.id}` : "/api/crm/clients", {
       method: editing.id ? "PATCH" : "POST",
       headers: { "Content-Type": "application/json" },
+      cache: "no-store",
       body: JSON.stringify(payload),
     });
     setBusy(false);
@@ -476,9 +507,8 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
     const body = await response.json().catch(() => ({}));
     const next: CrmRow = { id: editing.id || body.id, board: draftBoard, name, createdAt: editing.createdAt || new Date().toISOString(), fields: payload.fields };
     remember(next, editing.id ? editing : undefined);
-    await reloadBoard(draftBoard);
-    if (editing.board && editing.board !== draftBoard) await reloadBoard(editing.board);
-    await refreshSearch();
+    const touched = Array.from(new Set([draftBoard, editing.board].filter((item): item is string => Boolean(item))));
+    await Promise.all([...touched.map((name) => reloadBoard(name)), reloadCounts(), refreshSearch()]);
     setEditing(null);
     if (draftBoard !== board) setBoard(draftBoard);
   }
@@ -508,6 +538,7 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
     const saved = await fetch(`/api/crm/clients/${editing.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
+      cache: "no-store",
       body: JSON.stringify({ name, board: HISTORY, fields }),
     });
     if (!saved.ok) {
@@ -518,9 +549,7 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
     setBusy(false);
     const next: CrmRow = { id: editing.id, board: HISTORY, name, createdAt: editing.createdAt, fields };
     remember(next, editing);
-    await reloadBoard(HISTORY);
-    await reloadBoard(editing.board);
-    await refreshSearch();
+    await Promise.all([reloadBoard(HISTORY), reloadBoard(editing.board), reloadCounts(), refreshSearch()]);
     setEditing(null);
     setBoard(HISTORY);
     setOpenMenu("tasks");
@@ -531,7 +560,7 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
     if (!editing?.id) return;
     setBusy(true);
     setConfirmingDelete(false);
-    const response = await fetch(`/api/crm/clients/${editing.id}`, { method: "DELETE" });
+    const response = await fetch(`/api/crm/clients/${editing.id}`, { method: "DELETE", cache: "no-store" });
     setBusy(false);
     if (!response.ok) {
       setNote("המחיקה נכשלה");
@@ -543,8 +572,8 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
       return { ...current, [removed]: current[removed].filter((row) => row.id !== editing.id) };
     });
     setCounts((current) => ({ ...current, [removed]: Math.max(0, (current[removed] || 0) - 1) }));
-    await reloadBoard(removed);
-    await refreshSearch();
+    applyHits(null, editing.id);
+    await Promise.all([reloadBoard(removed), reloadCounts(), refreshSearch()]);
     setEditing(null);
   }
 
@@ -555,16 +584,15 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
       if (!current[key]) return current;
       return { ...current, [key]: current[key].map((item) => (item.id === row.id ? { ...item, fields } : item)) };
     });
+    applyHits({ ...row, fields }, row.id);
     const response = await fetch(`/api/crm/clients/${row.id}`, {
       method: "PATCH",
+      cache: "no-store",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ name: row.name, board: row.board, fields }),
     });
     if (!response.ok) setNote("עדכון התשלום נכשל");
-    else {
-      await reloadBoard(key);
-      await refreshSearch();
-    }
+    else await Promise.all([reloadBoard(key), refreshSearch()]);
   }
 
   const formKeys = editing ? keysFor(draftBoard, draft) : [];
@@ -646,7 +674,7 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
           />
         </div>
         <div className="crm-actions">
-          <button type="button" className="crm-backup" onClick={() => window.location.reload()}>רענון</button>
+          <button type="button" className="crm-backup" onClick={refreshNow}>רענון</button>
           <a className="crm-backup" href="/api/crm/export">גיבוי לאקסל</a>
           <button type="button" className={filterOn || filterValue ? "crm-backup on" : "crm-backup"} onClick={() => setFilterOn((open) => !open)}>מסנן</button>
           <button type="button" className="crm-backup" onClick={create}>{newLabel}</button>

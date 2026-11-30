@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { isSystemAdmin, requireSession } from "@/lib/session";
 import { recentPayMonths, UNPAID } from "@/modules/crm/pay-months";
-import { loadBoard, searchClients } from "@/modules/crm/query";
+import { loadBoard, loadCounts, searchClients } from "@/modules/crm/query";
 import { NextResponse } from "next/server";
 
 async function denied() {
@@ -26,14 +26,20 @@ function money(value: string | undefined) {
   return Number.isFinite(number) ? number : null;
 }
 
+export const dynamic = "force-dynamic";
+
+const noStore = { headers: { "Cache-Control": "no-store" } };
+
 export async function GET(req: Request) {
   const block = await denied();
   if (block) return block;
-  const q = new URL(req.url).searchParams.get("q") || "";
-  if (q.trim()) return NextResponse.json({ rows: await searchClients(q) });
-  const board = new URL(req.url).searchParams.get("board") || "";
+  const params = new URL(req.url).searchParams;
+  if (params.get("counts")) return NextResponse.json({ counts: await loadCounts() }, noStore);
+  const q = params.get("q") || "";
+  if (q.trim()) return NextResponse.json({ rows: await searchClients(q) }, noStore);
+  const board = params.get("board") || "";
   if (!board) return NextResponse.json({ error: "missing board" }, { status: 400 });
-  return NextResponse.json({ rows: await loadBoard(board) });
+  return NextResponse.json({ rows: await loadBoard(board) }, noStore);
 }
 
 export async function PUT(req: Request) {
