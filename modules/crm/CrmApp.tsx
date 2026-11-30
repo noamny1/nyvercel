@@ -597,11 +597,7 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
       <header className="crm-top">
         <div className="crm-top-row">
           <h1>CRM</h1>
-          <div className="crm-top-links">
-            <button type="button" className="crm-backup" onClick={() => window.location.reload()}>רענון</button>
-            <a className="crm-backup" href="/api/crm/export">גיבוי לאקסל</a>
-            <a href="/admin">לניהול המסכים</a>
-          </div>
+          <a className="crm-nav" href="/admin">לניהול המסכים</a>
         </div>
         <div className="crm-tools">
           <input
@@ -613,9 +609,14 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
               setShown(40);
             }}
           />
-          <button type="button" className={filterOn || filterValue ? "crm-filter on" : "crm-filter"} onClick={() => setFilterOn((open) => !open)}>
-            מסנן
-          </button>
+        </div>
+        <div className="crm-actions">
+          <button type="button" className="crm-backup" onClick={() => window.location.reload()}>רענון</button>
+          <a className="crm-backup" href="/api/crm/export">גיבוי לאקסל</a>
+          <button type="button" className={filterOn || filterValue ? "crm-backup on" : "crm-backup"} onClick={() => setFilterOn((open) => !open)}>מסנן</button>
+          {filterValue ? (
+            <button type="button" className="crm-backup" onClick={downloadFiltered}>הורדה לאקסל ({visible.length})</button>
+          ) : null}
         </div>
         {filterOn ? (
           <div className="crm-filter-panel">
@@ -641,9 +642,6 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
               <option value="">כל הערכים</option>
               {filterValues.map((value) => <option key={value} value={value}>{value}</option>)}
             </select>
-            {filterValue ? (
-              <button type="button" className="crm-filter-export" onClick={downloadFiltered}>הורדה לאקסל ({visible.length})</button>
-            ) : null}
           </div>
         ) : null}
       </header>
