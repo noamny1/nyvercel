@@ -646,7 +646,7 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
       ) : null}
       <div className="crm-section-title">
         <h2>{hits ? "תוצאות חיפוש" : BILLING_LABEL[board] || (board === "הזמנות חדשות-ומשימות" ? "הזמנות" : board)}</h2>
-        <b>{hits ? hits.length : counts[board] || 0}</b>
+        <b>{hits ? hits.length : filterValue ? visible.length : counts[board] || 0}</b>
       </div>
       {hits ? (
         <>
@@ -818,6 +818,12 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
         {cache[board] && !visible.length ? <p className="crm-empty">אין רשומות בלשונית הזו</p> : null}
       </div>
       )}
+      {!hits && filterValue && visible.length ? (
+        <div className="crm-hit-sum">
+          <strong>סה״כ תשלום</strong>
+          <span>₪ {moneyText(visible.reduce((sum, row) => sum + moneyNumber(row.fields["תשלום חודשי"] || row.fields["סכום"] || row.fields["סכום אפריל"]), 0))}</span>
+        </div>
+      ) : null}
       {!hits && shown < visible.length && (
         <button type="button" className="crm-more" onClick={() => setShown((count) => count + 40)}>
           עוד {Math.min(40, visible.length - shown)}
