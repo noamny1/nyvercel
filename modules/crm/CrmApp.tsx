@@ -614,6 +614,7 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
           <button type="button" className="crm-backup" onClick={() => window.location.reload()}>רענון</button>
           <a className="crm-backup" href="/api/crm/export">גיבוי לאקסל</a>
           <button type="button" className={filterOn || filterValue ? "crm-backup on" : "crm-backup"} onClick={() => setFilterOn((open) => !open)}>מסנן</button>
+          <button type="button" className="crm-backup" onClick={create}>{newLabel}</button>
           {filterValue ? (
             <button type="button" className="crm-backup" onClick={downloadFiltered}>הורדה לאקסל ({visible.length})</button>
           ) : null}
@@ -688,10 +689,12 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
           ))}
         </div>
       ) : null}
-      <div className="crm-section-title">
-        <h2>{hits ? "תוצאות חיפוש" : BILLING_LABEL[board] || (board === "הזמנות חדשות-ומשימות" ? "הזמנות" : board)}</h2>
-        <b>{hits ? hits.length : filterValue ? visible.length : counts[board] || 0}</b>
-      </div>
+      {hits ? (
+        <div className="crm-section-title">
+          <h2>תוצאות חיפוש</h2>
+          <b>{hits.length}</b>
+        </div>
+      ) : null}
       {hits ? (
         <>
           <div className="crm-list">
