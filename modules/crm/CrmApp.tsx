@@ -876,7 +876,6 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
           עוד {Math.min(40, visible.length - shown)}
         </button>
       )}
-      <button type="button" className="crm-fab" onClick={create}>{newLabel}</button>
       {editing && (
         <div className="crm-editor">
           <div className="crm-hero">
