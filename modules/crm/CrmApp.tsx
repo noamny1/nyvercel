@@ -106,6 +106,8 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
   const [filterOn, setFilterOn] = useState(false);
   const [filterKey, setFilterKey] = useState("");
   const [filterValue, setFilterValue] = useState("");
+  const [sortBy, setSortBy] = useState("");
+  const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
   const [shown, setShown] = useState(40);
   const [editing, setEditing] = useState<CrmRow | null>(null);
   const [draft, setDraft] = useState<Record<string, string>>({});
@@ -144,6 +146,14 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
       if (!needle) return true;
       return `${row.name} ${Object.values(row.fields).join(" ")}`.toLowerCase().includes(needle);
     });
+    if (sortBy) {
+      const numeric = sortBy === "תשלום";
+      return [...rows].sort((a, b) => {
+        const value = (row: CrmRow) => sortBy === "כתובת" || sortBy === "שם" ? row.name : sortBy === "תשלום" ? (row.fields["תשלום חודשי"] || row.fields["סכום"] || row.fields["סכום אפריל"] || "") : (row.fields[sortBy] || "");
+        const diff = numeric ? moneyNumber(value(a)) - moneyNumber(value(b)) : value(a).localeCompare(value(b), "he");
+        return sortDir === "asc" ? diff : -diff;
+      });
+    }
     if (rows.some((row) => (row.sort || 0) > 0)) {
       return [...rows].sort((a, b) => (a.sort || 0) - (b.sort || 0) || a.id - b.id);
     }
@@ -157,7 +167,7 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
       return rows.sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || "") || b.id - a.id);
     }
     return rows;
-  }, [items, board, query, filterKey, filterValue]);
+  }, [items, board, query, filterKey, filterValue, sortBy, sortDir]);
 
   const arranged = useMemo(() => {
     if (!dragOrder) return visible;
@@ -304,6 +314,7 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
     setFilterOn(false);
     setFilterKey("");
     setFilterValue("");
+    setSortBy("");
     setDragOrder(null);
   }, [board]);
 
@@ -549,6 +560,25 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
     return Array.from(values).sort((a, b) => a.localeCompare(b, "he"));
   }, [items, board, filterKey]);
 
+  function toggleSort(key: string) {
+    if (sortBy !== key) {
+      setSortBy(key);
+      setSortDir("asc");
+      return;
+    }
+    if (sortDir === "asc") setSortDir("desc");
+    else setSortBy("");
+  }
+
+  function col(label: string, key = label) {
+    const on = sortBy === key;
+    return (
+      <button type="button" className={on ? "crm-sort on" : "crm-sort"} onClick={() => toggleSort(key)}>
+        {label}{on ? (sortDir === "asc" ? " ↑" : " ↓") : ""}
+      </button>
+    );
+  }
+
   return (
     <div className="crm-app" dir="rtl">
       <header className="crm-top">
@@ -699,45 +729,45 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
       <div className="crm-list">
         {board === HISTORY ? (
           <div className="crm-head task">
-            <span>שם</span>
-            <span>עיר</span>
-            <span>תכולת עבודה</span>
-            <span>נסגר על ידי</span>
-            <span>תאריך סגירה</span>
+            {col("שם")}
+            {col("עיר")}
+            {col("תכולת עבודה", "תכולת העבודה")}
+            {col("נסגר על ידי")}
+            {col("תאריך סגירה")}
           </div>
         ) : taskMode && TASKS.includes(board) ? (
           <div className="crm-head task">
-            <span>שם</span>
-            <span>עיר</span>
-            <span>תכולת עבודה</span>
-            <span>הערות</span>
-            <span>תאריך פתיחה</span>
+            {col("שם")}
+            {col("עיר")}
+            {col("תכולת עבודה", "תכולת העבודה")}
+            {col("הערות")}
+            {col("תאריך פתיחה")}
           </div>
         ) : board === "הוראות קבע וועד" ? (
           <div className="crm-head bank">
-            <span>כתובת</span>
-            <span>הערות</span>
-            <span>מס חשבון</span>
+            {col("כתובת")}
+            {col("הערות")}
+            {col("מס חשבון", "מס חשבון בנק")}
             {payMonths.map((month) => <span key={month}>{month}</span>)}
           </div>
         ) : board === "כתובות פעילות" ? (
           <div className="crm-head active">
-            <span>כתובת</span>
-            <span>עיר</span>
-            <span>סוג לקוח</span>
-            <span>הערות</span>
-            <span>אמצעי תשלום</span>
-            <span>תשלום</span>
-            <span>סטטוס</span>
+            {col("כתובת")}
+            {col("עיר")}
+            {col("סוג לקוח")}
+            {col("הערות")}
+            {col("אמצעי תשלום")}
+            {col("תשלום")}
+            {col("סטטוס")}
           </div>
         ) : (
           <div className="crm-head">
-            <span>כתובת</span>
-            <span>עיר</span>
-            <span>סוג לקוח</span>
-            <span>הערות</span>
-            <span>תשלום</span>
-            <span>סטטוס</span>
+            {col("כתובת")}
+            {col("עיר")}
+            {col("סוג לקוח")}
+            {col("הערות")}
+            {col("תשלום")}
+            {col("סטטוס")}
           </div>
         )}
         {!cache[board] ? <p className="crm-empty">טוען...</p> : null}
