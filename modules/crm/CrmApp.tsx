@@ -721,13 +721,11 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
         <div className="crm-actions">
           <button type="button" className="crm-backup" onClick={refreshNow}>רענון</button>
           <a className="crm-backup" href="/api/crm/export">גיבוי לאקסל</a>
+          <button type="button" className={filterOn || filterValue ? "crm-backup on" : "crm-backup"} onClick={() => setFilterOn((open) => !open)}>מסנן</button>
+          <button type="button" className="crm-new" onClick={create}>{newLabel}</button>
           {filterValue ? (
             <button type="button" className="crm-backup" onClick={downloadFiltered}>הורדה לאקסל ({visible.length})</button>
           ) : null}
-        </div>
-        <div className="crm-pair">
-          <button type="button" className={filterOn || filterValue ? "crm-backup on" : "crm-backup"} onClick={() => setFilterOn((open) => !open)}>מסנן</button>
-          <button type="button" className="crm-new" onClick={create}>{newLabel}</button>
         </div>
         {filterOn ? (
           <div className="crm-filter-panel">
