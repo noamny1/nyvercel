@@ -12,6 +12,7 @@ export type CrmRow = {
   name: string;
   sort?: number;
   createdAt?: string;
+  livePay?: string;
   fields: Record<string, string>;
 };
 
@@ -195,7 +196,7 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
     if (sortBy) {
       const numeric = sortBy === "תשלום";
       return [...rows].sort((a, b) => {
-        const value = (row: CrmRow) => sortBy === "כתובת" || sortBy === "שם" ? row.name : sortBy === "תשלום" ? (row.fields["תשלום חודשי"] || row.fields["סכום"] || row.fields["סכום אפריל"] || "") : (row.fields[sortBy] || "");
+        const value = (row: CrmRow) => sortBy === "כתובת" || sortBy === "שם" ? row.name : sortBy === "תשלום" ? (row.livePay || row.fields["תשלום חודשי"] || row.fields["סכום"] || row.fields["סכום אפריל"] || "") : (row.fields[sortBy] || "");
         const diff = numeric ? moneyNumber(value(a)) - moneyNumber(value(b)) : value(a).localeCompare(value(b), "he");
         return sortDir === "asc" ? diff : -diff;
       });
@@ -924,7 +925,7 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
           const city = row.fields["עיר"];
           const kind = row.fields["סוג לקוח"];
           const status = row.fields["סטטוס"];
-          const pay = row.fields["תשלום חודשי"] || row.fields["סכום"] || row.fields["סכום אפריל"];
+          const pay = row.livePay || row.fields["תשלום חודשי"] || row.fields["סכום"] || row.fields["סכום אפריל"];
           const extra = row.fields["הערות"] || row.fields["תכולת העבודה"];
           const account = row.fields["מס חשבון בנק"] || row.fields["מספר חשבון"] || "";
           const method = row.fields["אמצעי תשלום"] || "";
@@ -974,7 +975,7 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
       {!hits && filterValue && visible.length ? (
         <div className="crm-hit-sum">
           <strong>סה״כ תשלום</strong>
-          <span>₪ {moneyText(visible.reduce((sum, row) => sum + moneyNumber(row.fields["תשלום חודשי"] || row.fields["סכום"] || row.fields["סכום אפריל"]), 0))}</span>
+          <span>₪ {moneyText(visible.reduce((sum, row) => sum + moneyNumber(row.livePay || row.fields["תשלום חודשי"] || row.fields["סכום"] || row.fields["סכום אפריל"]), 0))}</span>
         </div>
       ) : null}
       {!hits && shown < visible.length && (

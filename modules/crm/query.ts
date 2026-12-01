@@ -31,12 +31,50 @@ export async function loadBoard(board: string) {
   }
 }
 
+function companyKey(value: string) {
+  return value.replace(/["'״׳.]/g, "").replace(/\s+/g, " ").trim();
+}
+
+function monthlyAmount(fields: Record<string, string>) {
+  const number = (value: string | undefined) => {
+    const amount = Number(String(value || "").replace(/[^\d.-]/g, ""));
+    return Number.isFinite(amount) ? amount : 0;
+  };
+  return number(fields["תשלום חודשי"]) + number(fields["תשלום חודשי 2"]);
+}
+
+async function withCurrentCompanyPay(rows: { name: string; fields: Record<string, string>; livePay?: string }[]) {
+  const active = await prisma.crmClient.findMany({
+    where: { board: "כתובות פעילות" },
+    select: { fields: true },
+  });
+  const totals = new Map<string, number>();
+  for (const row of active) {
+    const fields = fieldsOf(row.fields, "");
+    const status = fields["סטטוס"] || "";
+    if (/ניתוק|לא פעיל|בוטל|סירוב/.test(status)) continue;
+    const kind = companyKey(fields["סוג לקוח"] || "");
+    if (!kind) continue;
+    totals.set(kind, (totals.get(kind) || 0) + monthlyAmount(fields));
+  }
+  for (const row of rows) {
+    const key = companyKey(row.name);
+    let total = totals.get(key) || 0;
+    if (!total && key) {
+      for (const [kind, amount] of totals) {
+        if (kind.startsWith(`${key} `) || key.startsWith(`${kind} `)) total += amount;
+      }
+    }
+    row.livePay = String(Math.round(total * 100) / 100);
+  }
+}
+
 async function loadBoardRows(board: string, withSort: boolean) {
   const rows = await prisma.crmClient.findMany({
     where: board === HISTORY ? { board: { in: [...TASKS, HISTORY] } } : { board },
     select: { id: true, name: true, board: true, createdAt: true, fields: true, ...(withSort ? { sort: true } : {}) },
   });
-  return rows
+  const mapped = rows
     .map((client) => ({
       id: client.id,
       board: client.board || "כתובות פעילות",
@@ -50,6 +88,8 @@ async function loadBoardRows(board: string, withSort: boolean) {
       if (TASKS.includes(board)) return !isClosed(row.fields);
       return true;
     });
+  if (board === "העברות בנקאיות חברות ניהול") await withCurrentCompanyPay(mapped);
+  return mapped;
 }
 
 export async function loadCounts() {
