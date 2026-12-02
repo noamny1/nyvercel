@@ -152,7 +152,8 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
   const [searching, setSearching] = useState(false);
   const [filterOn, setFilterOn] = useState(false);
   const [filterKey, setFilterKey] = useState("");
-  const [filterValue, setFilterValue] = useState("");
+  const [filterPicked, setFilterPicked] = useState<string[]>([]);
+  const [pickQuery, setPickQuery] = useState("");
   const [sortBy, setSortBy] = useState("");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
   const [shown, setShown] = useState(40);
@@ -186,9 +187,9 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
     const needle = query.trim().toLowerCase();
     const rows = items.filter((row) => {
       if (place(row) !== board) return false;
-      if (filterKey && filterValue) {
-        const value = filterKey === "שם" ? row.name : row.fields[filterKey] || "";
-        if (value.trim() !== filterValue) return false;
+      if (filterKey && filterPicked.length) {
+        const value = (filterKey === "שם" ? row.name : row.fields[filterKey] || "").trim();
+        if (!filterPicked.includes(value)) return false;
       }
       if (!needle) return true;
       return `${row.name} ${Object.values(row.fields).join(" ")}`.toLowerCase().includes(needle);
@@ -214,7 +215,7 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
       return rows.sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || "") || b.id - a.id);
     }
     return rows;
-  }, [items, board, query, filterKey, filterValue, sortBy, sortDir]);
+  }, [items, board, query, filterKey, filterPicked, sortBy, sortDir]);
 
   const arranged = useMemo(() => {
     if (!dragOrder) return visible;
@@ -281,7 +282,7 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
   }
 
   function pressDown(event: React.PointerEvent<HTMLElement>, id: number) {
-    if (query.trim() || filterValue) return;
+    if (query.trim() || filterPicked.length) return;
     const tag = (event.target as HTMLElement).tagName;
     if (tag === "SELECT" || tag === "OPTION" || tag === "INPUT" || tag === "TEXTAREA") return;
     stopListen.current?.();
@@ -343,7 +344,7 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
   }
 
   function rowDrag(id: number) {
-    if (query.trim() || filterValue) return {};
+    if (query.trim() || filterPicked.length) return {};
     return {
       onPointerDown: (event: React.PointerEvent<HTMLElement>) => pressDown(event, id),
       onContextMenu: (event: React.MouseEvent) => event.preventDefault(),
@@ -361,7 +362,8 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
   useEffect(() => {
     setFilterOn(false);
     setFilterKey("");
-    setFilterValue("");
+    setFilterPicked([]);
+    setPickQuery("");
     setSortBy("");
     setDragOrder(null);
   }, [board]);
@@ -690,11 +692,11 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
   }
 
   function downloadFiltered() {
-    const book = crmListFile(filterValue || board, visible.map((row) => ({ id: row.id, board: row.board, name: row.name, fields: row.fields })));
+    const book = crmListFile(filterPicked.join(" ") || board, visible.map((row) => ({ id: row.id, board: row.board, name: row.name, fields: row.fields })));
     const blob = new Blob([book.xml], { type: "application/vnd.ms-excel;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
-    const safe = `${filterKey}-${filterValue}`.replace(/[\\/:*?"<>|]+/g, " ").trim().slice(0, 60);
+    const safe = `${filterKey}-${filterPicked.join(" ")}`.replace(/[\\/:*?"<>|]+/g, " ").trim().slice(0, 60);
     link.href = url;
     link.download = `${safe || "crm"}.xls`;
     link.click();
@@ -718,13 +720,13 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
               setShown(40);
             }}
           />
-          <button type="button" className={filterOn || filterValue ? "crm-backup on" : "crm-backup"} onClick={() => setFilterOn((open) => !open)}>מסנן</button>
+          <button type="button" className={filterOn || filterPicked.length ? "crm-backup on" : "crm-backup"} onClick={() => setFilterOn((open) => !open)}>מסנן</button>
         </div>
         <div className="crm-actions">
           <button type="button" className="crm-backup" onClick={refreshNow}>רענון</button>
           <a className="crm-backup" href="/api/crm/export">גיבוי לאקסל</a>
           <button type="button" className="crm-new" onClick={create}>{newLabel}</button>
-          {filterValue ? (
+          {filterPicked.length ? (
             <button type="button" className="crm-backup" onClick={downloadFiltered}>הורדה לאקסל ({visible.length})</button>
           ) : null}
         </div>
@@ -734,24 +736,37 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
               value={filterKey}
               onChange={(event) => {
                 setFilterKey(event.target.value);
-                setFilterValue("");
+                setFilterPicked([]);
+                setPickQuery("");
                 setShown(40);
               }}
             >
               <option value="">בחירת משתנה</option>
               {filterKeys.map((key) => <option key={key} value={key}>{key}</option>)}
             </select>
-            <select
-              value={filterValue}
-              disabled={!filterKey}
-              onChange={(event) => {
-                setFilterValue(event.target.value);
-                setShown(40);
-              }}
-            >
-              <option value="">כל הערכים</option>
-              {filterValues.map((value) => <option key={value} value={value}>{value}</option>)}
-            </select>
+            {filterKey ? (
+              <>
+                <input className="crm-pick-search" value={pickQuery} placeholder="חיפוש ערך, אפשר לבחור כמה" onChange={(event) => setPickQuery(event.target.value)} />
+                <div className="crm-picks">
+                  {filterValues
+                    .filter((value) => !pickQuery.trim() || value.includes(pickQuery.trim()) || filterPicked.includes(value))
+                    .filter((value, index, list) => filterPicked.includes(value) || list.filter((item) => !filterPicked.includes(item)).indexOf(value) < 48)
+                    .map((value) => (
+                    <button
+                      key={value}
+                      type="button"
+                      className={filterPicked.includes(value) ? "crm-pick on" : "crm-pick"}
+                      onClick={() => {
+                        setFilterPicked((current) => current.includes(value) ? current.filter((item) => item !== value) : [...current, value]);
+                        setShown(40);
+                      }}
+                    >
+                      {value}
+                    </button>
+                  ))}
+                </div>
+              </>
+            ) : null}
           </div>
         ) : null}
       </header>
@@ -972,7 +987,7 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
         {cache[board] && !visible.length ? <p className="crm-empty">אין רשומות בלשונית הזו</p> : null}
       </div>
       )}
-      {!hits && filterValue && visible.length ? (
+      {!hits && filterPicked.length && visible.length ? (
         <div className="crm-hit-sum">
           <strong>סה״כ תשלום</strong>
           <span>₪ {moneyText(visible.reduce((sum, row) => sum + moneyNumber(row.livePay || row.fields["תשלום חודשי"] || row.fields["סכום"] || row.fields["סכום אפריל"]), 0))}</span>

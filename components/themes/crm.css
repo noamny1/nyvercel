@@ -39,9 +39,11 @@
 .crm-app .crm-tools .crm-backup { flex: 0 0 auto; }
 .crm-app .crm-filter { flex: 0 0 auto; background: #f3e6c4; color: #5a1f2b; border-radius: 12px; padding: 12px 14px; font-weight: 800; }
 .crm-app .crm-filter.on { background: #fff; color: #5a1f2b; }
-.crm-filter-panel { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-width: 1100px; margin: 8px auto 0; }
-.crm-filter-panel select { width: 100%; box-sizing: border-box; border: 0; border-radius: 12px; padding: 12px; font: inherit; font-size: 15px; background: #fff; color: #1c1412; }
-@media (max-width: 640px) { .crm-filter-panel { grid-template-columns: 1fr; } }
+.crm-filter-panel { display: flex; flex-direction: column; gap: 8px; max-width: 1100px; margin: 8px auto 0; }
+.crm-filter-panel select, .crm-app .crm-pick-search { width: 100%; box-sizing: border-box; border: 0; border-radius: 12px; padding: 12px; font: inherit; font-size: 15px; background: #fff; color: #1c1412; }
+.crm-picks { display: flex; flex-wrap: wrap; gap: 6px; }
+.crm-app .crm-pick { background: #fff; color: #5a1f2b; border-radius: 999px; padding: 8px 12px; font-size: 14px; font-weight: 800; }
+.crm-app .crm-pick.on { background: #1d6b3a; color: #fff; }
 .board-row { display: flex; flex-wrap: nowrap; gap: 6px; overflow-x: auto; padding: 10px 12px 4px; max-width: 1100px; margin: 0 auto; scrollbar-width: none; }
 .board-row::-webkit-scrollbar { display: none; }
 .crm-app .board-row .board-chip { flex: 0 0 auto; }
