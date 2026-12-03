@@ -166,7 +166,7 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
   const [niritMonth, setNiritMonth] = useState(() => payMonthChoices()[0] || "");
   const [niritText, setNiritText] = useState("");
   const [niritBusy, setNiritBusy] = useState(false);
-  const [niritResult, setNiritResult] = useState<{ updated: { name: string; account: string }[]; already: { name: string; account: string }[]; pending: { name: string; account: string }[]; unknown: string[] } | null>(null);
+  const [niritResult, setNiritResult] = useState<{ updated: { name: string; account: string; amount?: string }[]; already: { name: string; account: string; amount?: string }[]; pending: { name: string; account: string; amount?: string }[]; unknown: string[] } | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [note, setNote] = useState("");
   const [addedChoices, setAddedChoices] = useState<Record<string, string[]>>({});
@@ -1166,13 +1166,13 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
             {niritResult ? (
               <div className="crm-nirit-out">
                 <b>שולמו ועודכן החודש ({niritResult.updated.length})</b>
-                {niritResult.updated.length ? niritResult.updated.map((row) => <span key={`u-${row.name}-${row.account}`}>{row.name}</span>) : <span>אין</span>}
+                {niritResult.updated.length ? niritResult.updated.map((row) => <span key={`u-${row.name}-${row.account}`}>{row.name}{row.amount ? ` · ${row.amount}` : ""}</span>) : <span>אין</span>}
                 {niritResult.already.length ? <b>כבר היו מסומנים שולם ({niritResult.already.length})</b> : null}
-                {niritResult.already.map((row) => <span key={`a-${row.name}-${row.account}`}>{row.name}</span>)}
+                {niritResult.already.map((row) => <span key={`a-${row.name}-${row.account}`}>{row.name}{row.amount ? ` · ${row.amount}` : ""}</span>)}
                 {niritResult.unknown.length ? <b>חשבונות מהבנק שלא נמצאו ({niritResult.unknown.length})</b> : null}
                 {niritResult.unknown.map((account) => <span key={`x-${account}`}>{account}</span>)}
                 <b>הוראות קבע לבדיקה, לא בוצע שינוי ({niritResult.pending.length})</b>
-                {niritResult.pending.length ? niritResult.pending.map((row) => <span key={`p-${row.name}-${row.account}`}>{row.name}{row.account ? ` · ${row.account}` : ""}</span>) : <span>אין</span>}
+                {niritResult.pending.length ? niritResult.pending.map((row) => <span key={`p-${row.name}-${row.account}`}>{row.name}{row.amount ? ` · ${row.amount}` : ""}</span>) : <span>אין</span>}
               </div>
             ) : null}
             <button type="button" className="crm-ghost" onClick={() => setNiritOpen(false)}>סגור</button>

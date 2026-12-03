@@ -20,13 +20,13 @@ export async function POST(req: Request) {
   const lines = accountLines(String(body.accounts || "").slice(0, 20000));
   if (!lines.length) return NextResponse.json({ error: "empty" }, { status: 400 });
   const rows = await prisma.crmClient.findMany({ where: { board: "הוראות קבע וועד" }, orderBy: { name: "asc" } });
-  const updated: { name: string; account: string }[] = [];
-  const already: { name: string; account: string }[] = [];
-  const pending: { name: string; account: string }[] = [];
+  const updated: { name: string; account: string; amount: string }[] = [];
+  const already: { name: string; account: string; amount: string }[] = [];
+  const pending: { name: string; account: string; amount: string }[] = [];
   const used = new Set<number>();
   function accountOf(fields: Record<string, string>) {
     return Object.entries(fields)
-      .filter(([key]) => /חשבון|Numbers/i.test(key))
+      .filter(([key]) => key !== "Numbers" && /חשבון/i.test(key))
       .map(([, value]) => value)
       .filter(Boolean)
       .join(" ");
@@ -34,19 +34,20 @@ export async function POST(req: Request) {
   for (const row of rows) {
     const fields = fieldsOf(row.fields);
     const account = accountOf(fields);
+    const amount = (fields.Numbers || "").trim();
     const hit = lines.some((line) => lineMatchesAccount(account, line));
     if (hit) lines.forEach((line, index) => { if (lineMatchesAccount(account, line)) used.add(index); });
     if (hit && isPaid(fields[month] || "")) {
-      already.push({ name: row.name, account });
+      already.push({ name: row.name, account, amount });
       continue;
     }
     if (hit) {
       fields[month] = PAID;
       await prisma.crmClient.update({ where: { id: row.id }, data: { fields } });
-      updated.push({ name: row.name, account });
+      updated.push({ name: row.name, account, amount });
       continue;
     }
-    if (!isPaid(fields[month] || UNPAID)) pending.push({ name: row.name, account });
+    if (!isPaid(fields[month] || UNPAID)) pending.push({ name: row.name, account, amount });
   }
   const unknown = lines.filter((_, index) => !used.has(index));
   return NextResponse.json({ month, updated, already, pending, unknown });
