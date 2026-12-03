@@ -1001,26 +1001,6 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
       )}
       {editing && (
         <div className="crm-editor">
-          <div className="crm-hero">
-            <div className="crm-hero-top">
-              <h2>{draft.Name || (editingTask ? "משימה חדשה" : "כתובת חדשה")}</h2>
-              <p>{editingTask ? (editing.id ? "עריכת משימה" : "משימה חדשה") : (editing.id ? "עריכת כתובת" : newLabel)}</p>
-            </div>
-            <div className="crm-hero-pills">
-              {editingTask ? (
-                <>
-                  {draft["עיר"] ? <span>{draft["עיר"]}</span> : null}
-                  {draft["תאריך פתיחה"] ? <span>{draft["תאריך פתיחה"]}</span> : null}
-                </>
-              ) : (
-                <>
-                  {draft["עיר"] ? <span>{draft["עיר"]}</span> : null}
-                  {draft["סטטוס"] ? <span style={{ background: statusPaint(draft["סטטוס"]).bg, color: statusPaint(draft["סטטוס"]).fg }}>{draft["סטטוס"]}</span> : null}
-                  {draft["תשלום חודשי"] ? <span className="pay">₪ {draft["תשלום חודשי"]}</span> : null}
-                </>
-              )}
-            </div>
-          </div>
           <div className="crm-editor-body">
           {editingTask ? (
             <div className="crm-group" data-tone="עבודה">

@@ -83,7 +83,7 @@
 .crm-empty, .crm-note { text-align: center; color: #6b625c; }
 .crm-app .crm-more { width: 100%; background: #fff; color: #5a1f2b; border-radius: 14px; padding: 14px; font-weight: 700; box-shadow: 0 8px 24px rgba(28, 20, 18, .06); }
 .crm-app .crm-fab { position: fixed; z-index: 6; left: 16px; right: 16px; bottom: 16px; background: #5a1f2b; color: #fff; border-radius: 14px; padding: 15px; font-size: 17px; font-weight: 700; box-shadow: 0 10px 24px rgba(90, 31, 43, .35); }
-.crm-editor { position: fixed; inset: 0; z-index: 8; display: flex; flex-direction: column; overflow: hidden; padding: calc(8px + env(safe-area-inset-top)) 10px 0; background: radial-gradient(120% 28% at 100% 0%, rgba(243, 230, 196, .45), transparent 46%), linear-gradient(180deg, #5a1f2b 0 64px, #f3eee8 64px); }
+.crm-editor { position: fixed; inset: 0; z-index: 8; display: flex; flex-direction: column; overflow: hidden; padding: calc(8px + env(safe-area-inset-top)) 10px 0; background: #f3eee8; }
 .crm-editor-body { flex: 1; min-height: 0; overflow: auto; padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
 .crm-editor-actions { position: fixed; z-index: 9; right: 0; left: 0; bottom: 0; display: grid; grid-template-columns: 1fr 1fr 1.25fr; gap: 6px; padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid #eadfd2; box-shadow: 0 -8px 20px rgba(28, 20, 18, .08); }
 .crm-editor-actions.two { grid-template-columns: 1fr 1.4fr; }
