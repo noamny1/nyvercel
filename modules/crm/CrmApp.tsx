@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BOARD_FIELDS, BOARDS } from "@/modules/crm/boards";
-import { isPaid, PAID, recentPayMonths, UNPAID } from "@/modules/crm/pay-months";
+import { isPaid, PAID, payMonthChoices, recentPayMonths, UNPAID } from "@/modules/crm/pay-months";
 import { CHOICE_FIELDS, HISTORY, TASKS } from "@/modules/crm/query";
 import { crmListFile } from "@/modules/crm/workbook";
 
@@ -162,6 +162,11 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
   const [draft, setDraft] = useState<Record<string, string>>({});
   const [draftBoard, setDraftBoard] = useState("");
   const [busy, setBusy] = useState(false);
+  const [niritOpen, setNiritOpen] = useState(false);
+  const [niritMonth, setNiritMonth] = useState(() => payMonthChoices()[0] || "");
+  const [niritText, setNiritText] = useState("");
+  const [niritBusy, setNiritBusy] = useState(false);
+  const [niritResult, setNiritResult] = useState<{ updated: { name: string; account: string }[]; already: { name: string; account: string }[]; pending: { name: string; account: string }[]; unknown: string[] } | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [note, setNote] = useState("");
   const [addedChoices, setAddedChoices] = useState<Record<string, string[]>>({});
@@ -704,6 +709,31 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
     URL.revokeObjectURL(url);
   }
 
+  async function runNirit() {
+    setNiritBusy(true);
+    setNiritResult(null);
+    setNote("");
+    try {
+      const response = await fetch("/api/crm/nirit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        cache: "no-store",
+        body: JSON.stringify({ month: niritMonth, accounts: niritText }),
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        setNote(body.error === "empty" ? "לא נמצאו מספרי חשבון" : "הבוט נכשל");
+        return;
+      }
+      setNiritResult(body);
+      await reloadBoard("הוראות קבע וועד");
+    } catch {
+      setNote("הבוט נכשל");
+    } finally {
+      setNiritBusy(false);
+    }
+  }
+
   return (
     <div className="crm-app" dir="rtl">
       <header className="crm-top">
@@ -727,6 +757,7 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
           <button type="button" className="crm-backup" onClick={refreshNow}>רענון</button>
           <a className="crm-backup" href="/api/crm/export">גיבוי לאקסל</a>
           <button type="button" className="crm-new" onClick={create}>{newLabel}</button>
+          <button type="button" className="crm-backup" onClick={() => { setNiritOpen(true); setNiritResult(null); }}>בוט נירית</button>
           {filterPicked.length ? (
             <button type="button" className="crm-backup" onClick={downloadFiltered}>הורדה לאקסל ({visible.length})</button>
           ) : null}
@@ -1113,6 +1144,38 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
               <button type="button" className="crm-ghost" onClick={() => setConfirmingDelete(false)} disabled={busy}>ביטול</button>
               <button type="button" className="crm-delete" onClick={remove} disabled={busy}>{busy ? "מוחק" : "אישור"}</button>
             </div>
+          </div>
+        </div>
+      ) : null}
+      {niritOpen ? (
+        <div className="crm-confirm" role="dialog" aria-modal="true">
+          <div className="crm-nirit">
+            <strong>בוט נירית</strong>
+            <p>סימון הוראות קבע לפי כניסות בבנק</p>
+            <label>
+              חודש
+              <select value={niritMonth} onChange={(event) => setNiritMonth(event.target.value)}>
+                {payMonthChoices().map((month) => <option key={month} value={month}>{month}</option>)}
+              </select>
+            </label>
+            <label>
+              מספרי חשבון
+              <textarea value={niritText} placeholder="הדביקי כאן את מספרי החשבון מהבנק, שורה לכל כניסה" onChange={(event) => setNiritText(event.target.value)} />
+            </label>
+            <button type="button" className="crm-close-task" onClick={runNirit} disabled={niritBusy}>{niritBusy ? "בודק..." : "השוואה וסימון שולם"}</button>
+            {niritResult ? (
+              <div className="crm-nirit-out">
+                <b>שולמו ועודכן החודש ({niritResult.updated.length})</b>
+                {niritResult.updated.length ? niritResult.updated.map((row) => <span key={`u-${row.name}-${row.account}`}>{row.name}</span>) : <span>אין</span>}
+                {niritResult.already.length ? <b>כבר היו מסומנים שולם ({niritResult.already.length})</b> : null}
+                {niritResult.already.map((row) => <span key={`a-${row.name}-${row.account}`}>{row.name}</span>)}
+                {niritResult.unknown.length ? <b>חשבונות מהבנק שלא נמצאו ({niritResult.unknown.length})</b> : null}
+                {niritResult.unknown.map((account) => <span key={`x-${account}`}>{account}</span>)}
+                <b>הוראות קבע לבדיקה, לא בוצע שינוי ({niritResult.pending.length})</b>
+                {niritResult.pending.length ? niritResult.pending.map((row) => <span key={`p-${row.name}-${row.account}`}>{row.name}{row.account ? ` · ${row.account}` : ""}</span>) : <span>אין</span>}
+              </div>
+            ) : null}
+            <button type="button" className="crm-ghost" onClick={() => setNiritOpen(false)}>סגור</button>
           </div>
         </div>
       ) : null}

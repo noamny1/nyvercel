@@ -13,6 +13,16 @@ export function recentPayMonths(date = new Date()) {
   });
 }
 
+export function payMonthChoices(count = 8, date = new Date()) {
+  const parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Jerusalem", year: "numeric", month: "numeric" }).formatToParts(date);
+  const year = Number(parts.find((part) => part.type === "year")?.value || "0");
+  const month = Number(parts.find((part) => part.type === "month")?.value || "1");
+  return Array.from({ length: count }, (_, offset) => {
+    const point = new Date(Date.UTC(year, month - 1 - offset, 1));
+    return `${MONTHS[point.getUTCMonth()]} ${String(point.getUTCFullYear()).slice(2)}`;
+  });
+}
+
 export function isPaid(value: string) {
   const text = value.trim();
   if (!text || text === UNPAID || text.includes("ממתין") || text.includes("לא שולם")) return false;
