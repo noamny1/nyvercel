@@ -6,9 +6,9 @@ import type { CrmRow } from "@/modules/crm/CrmApp";
 
 const GROUPS = [
   { title: "פרטים", keys: ["עיר", "סטטוס", "סוג לקוח", "תימה"] },
-  { title: "חיוב", keys: ["חיוב חד פעמי", "תשלום חודשי", "תשלום חודשי 2", "הוצאה חודשית קו אינטרנט", "אמצעי תשלום", "שולם עד"] },
+  { title: "חיוב", keys: ["תשלום חודשי", "תשלום חודשי 2", "הוצאה חודשית קו אינטרנט", "אמצעי תשלום", "שולם עד"] },
   { title: "עבודה", keys: ["תכולת העבודה", "הערות"] },
-  { title: "התקנה", keys: ["תשתית", "תאריך התקנה", "מספר קו הוט/בזק", "מס' מסכים בבניין", "מס' כתובות לתשלום", "נתוני מודם/סים"] },
+  { title: "התקנה", keys: ["תשתית", "תאריך התקנה", "מספר קו הוט/בזק", "מס' מסכים בבניין", "נתוני מודם/סים"] },
   { title: "חיבור", keys: ["IP/DNS", "User", "Pass", "מס מנוי", "סיסמא מודם", "סוג DVR", "Ip Dvr", "Ports", "User Dvr", "Pass Dvr"] },
 ];
 
@@ -23,9 +23,10 @@ const ALERTS = [
 ];
 
 function keysFor(board: string, fields: Record<string, string>) {
+  const hidden = new Set(["חיוב חד פעמי", "מס' כתובות לתשלום"]);
   const base = BOARD_FIELDS[board]?.length ? BOARD_FIELDS[board] : BOARD_FIELDS["משימות נירית"] || [];
   const extra = Object.keys(fields).filter((key) => key !== "Name" && !base.includes(key));
-  return [...base, ...extra];
+  return [...base, ...extra].filter((key) => !hidden.has(key));
 }
 
 function sections(keys: string[]) {
