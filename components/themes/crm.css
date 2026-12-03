@@ -114,6 +114,8 @@
 .crm-group[data-tone="עבודה"] summary i { background: #e5f3ea; color: #1d6b3a; }
 .crm-group[data-tone="התקנה"] summary i { background: #e7eef8; color: #2d4a73; }
 .crm-editor input, .crm-editor select, .crm-editor textarea { width: 100%; box-sizing: border-box; border: 1px solid #eadfd2; border-radius: 12px; padding: 9px 12px; font: inherit; font-size: 16px; font-weight: 500; background: #fffdf9; color: #1c1412; transition: border-color .15s, box-shadow .15s; }
+.crm-editor select.crm-board-pick { background: #5a1f2b url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%23f3e6c4' d='M1 1l5 5 5-5'/%3E%3C/svg%3E") no-repeat left 14px center; color: #f3e6c4; border-color: #5a1f2b; font-weight: 800; appearance: none; }
+.crm-editor select.crm-board-pick option { color: #1c1412; background: #fff; }
 .crm-editor textarea { min-height: 68px; }
 .crm-editor input:focus, .crm-editor select:focus, .crm-editor textarea:focus, .crm-app .crm-choice-btn:focus { outline: none; border-color: #c4a46a; box-shadow: 0 0 0 4px rgba(196, 164, 106, .28); }
 .crm-app .crm-delete { width: 100%; background: #fff; color: #9b2c2c; border: 1px solid #f0c7c7; border-radius: 14px; padding: 12px; font-weight: 800; margin-top: 4px; }

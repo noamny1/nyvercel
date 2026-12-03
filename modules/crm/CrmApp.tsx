@@ -1054,7 +1054,7 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
           <>
           <label className="crm-field">
             לשונית
-            <select value={draftBoard} onChange={(event) => setDraftBoard(event.target.value)}>
+            <select className="crm-board-pick" value={draftBoard} onChange={(event) => setDraftBoard(event.target.value)}>
               {BOARDS.filter((name) => !TASKS.includes(name)).map((name) => <option key={name} value={name}>{name}</option>)}
             </select>
           </label>
