@@ -122,10 +122,11 @@ const ADDRESS = new Set<string>([
   "חיוב מס\"ב 16 לחודש",
   "ניתוקים",
   "כתובות פעילות",
+  "ארכיון",
 ]);
 
 function keysFor(board: string, fields: Record<string, string>) {
-  const hidden = new Set(["חיוב חד פעמי", "מס' כתובות לתשלום"]);
+  const hidden = new Set(["חיוב חד פעמי", "מס' כתובות לתשלום", "לשונית מקור"]);
   const base = BOARD_FIELDS[board]?.length ? BOARD_FIELDS[board] : BOARD_FIELDS["משימות נירית"] || [];
   const extra = Object.keys(fields).filter((key) => key !== "Name" && !base.includes(key));
   return [...base, ...extra].filter((key) => !hidden.has(key));
@@ -217,7 +218,7 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
     if (TASKS.includes(board)) {
       return rows.sort((a, b) => (b.fields["תאריך פתיחה"] || "").localeCompare(a.fields["תאריך פתיחה"] || ""));
     }
-    if (board === "כתובות פעילות") {
+    if (board === "כתובות פעילות" || board === "ארכיון") {
       return rows.sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || "") || b.id - a.id);
     }
     return rows;
@@ -567,6 +568,38 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
     if (draftBoard !== board) setBoard(draftBoard);
   }
 
+  async function archive() {
+    if (!editing?.id) return;
+    const name = (draft.Name || "").trim();
+    if (!name) {
+      setNote("צריך שם");
+      return;
+    }
+    const back = editing.board === "ארכיון";
+    const target = back ? (editing.fields["לשונית מקור"] || "כתובות פעילות") : "ארכיון";
+    const fields = { ...draft, Name: name, "לשונית מקור": back ? "" : editing.board };
+    setBusy(true);
+    setNote("");
+    const response = await fetch(`/api/crm/clients/${editing.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      cache: "no-store",
+      body: JSON.stringify({ name, board: target, fields }),
+    });
+    setBusy(false);
+    if (!response.ok) {
+      setNote(back ? "ההחזרה נכשלה" : "ההעברה לארכיון נכשלה");
+      return;
+    }
+    const next: CrmRow = { id: editing.id, board: target, name, createdAt: editing.createdAt, fields };
+    remember(next, editing);
+    await Promise.all([reloadBoard(target), reloadBoard(editing.board), reloadCounts(), refreshSearch()]);
+    setEditing(null);
+    setBoard(target);
+    setOpenMenu("");
+    setNote(back ? "הכתובת הוחזרה" : "הכתובת עברה לארכיון");
+  }
+
   async function closeTask() {
     if (!editing?.id) return;
     const name = (draft.Name || "").trim();
@@ -821,6 +854,9 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
         <button type="button" className={board === "ניתוקים" ? "board-chip on" : "board-chip"} onClick={() => { setBoard("ניתוקים"); setOpenMenu(""); setShown(40); }}>
           ניתוקים <b>{counts["ניתוקים"] || 0}</b>
         </button>
+        <button type="button" className={board === "ארכיון" ? "board-chip on" : "board-chip"} onClick={() => { setBoard("ארכיון"); setOpenMenu(""); setShown(40); }}>
+          ארכיון <b>{counts["ארכיון"] || 0}</b>
+        </button>
       </div>
       {openMenu === "tasks" ? (
         <div className="crm-subnav">
@@ -922,7 +958,7 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
             {col("מס חשבון", "מס חשבון בנק")}
             {payMonths.map((month) => <span key={month}>{month}</span>)}
           </div>
-        ) : board === "כתובות פעילות" ? (
+        ) : board === "כתובות פעילות" || board === "ארכיון" ? (
           <div className="crm-head active">
             {col("כתובת")}
             {col("עיר")}
@@ -1005,12 +1041,12 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
             );
           }
           return (
-            <button key={row.id} type="button" data-row={row.id} className={`${row.board === "כתובות פעילות" ? "crm-line active" : "crm-line"}${dragId === row.id ? " dragging" : ""}`} {...rowDrag(row.id)} onClick={() => openRow(row)}>
+            <button key={row.id} type="button" data-row={row.id} className={`${row.board === "כתובות פעילות" || row.board === "ארכיון" ? "crm-line active" : "crm-line"}${dragId === row.id ? " dragging" : ""}`} {...rowDrag(row.id)} onClick={() => openRow(row)}>
               <strong className="crm-name">{row.name}</strong>
               <span>{city}</span>
               <span>{kind}</span>
               <span className="crm-note-line">{extra}</span>
-              {row.board === "כתובות פעילות" ? <span>{method}</span> : null}
+              {row.board === "כתובות פעילות" || row.board === "ארכיון" ? <span>{method}</span> : null}
               <span className="crm-pay">{pay ? `₪ ${pay}` : ""}</span>
               {status ? <i className="crm-pill" style={{ background: statusPaint(status).bg, color: statusPaint(status).fg }}>{status}</i> : <span />}
             </button>
@@ -1128,9 +1164,14 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
           )}
           {note && <p className="crm-note">{note}</p>}
           </div>
-          <div className={editing.id ? "crm-editor-actions" : "crm-editor-actions two"}>
+          <div className={editing.id && !editingTask ? "crm-editor-actions four" : editing.id ? "crm-editor-actions" : "crm-editor-actions two"}>
             <button type="button" className="crm-ghost" onClick={() => setEditing(null)}>סגור</button>
             {editing.id ? <button type="button" className="crm-delete" onClick={() => setConfirmingDelete(true)}>מחיקה</button> : null}
+            {editing.id && !editingTask ? (
+              <button type="button" className="crm-archive" onClick={archive} disabled={busy}>
+                {editing.board === "ארכיון" ? "החזרה" : "לארכיון"}
+              </button>
+            ) : null}
             <button type="button" className="crm-save" onClick={save} disabled={busy}>{busy ? "שומר" : "שמירה"}</button>
           </div>
         </div>
