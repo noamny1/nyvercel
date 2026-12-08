@@ -849,6 +849,30 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
     }
   }
 
+  async function duplicateSelected() {
+    if (!selected.length) return;
+    setBusy(true);
+    const known = [...Object.values(cache).flat(), ...(hits || [])];
+    const touched = new Set<string>();
+    for (const id of selected) {
+      const row = known.find((item) => item.id === id);
+      if (row) touched.add(place(row));
+    }
+    try {
+      const response = await fetch("/api/crm/bulk", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        cache: "no-store",
+        body: JSON.stringify({ ids: selected, clone: true }),
+      });
+      if (!response.ok) return;
+      await Promise.all([...touched].map((name) => reloadBoard(name)).concat(reloadCounts(), refreshSearch()));
+      setSelected([]);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <div className={selected.length ? "crm-app has-bulk" : "crm-app"} dir="rtl">
       <header className="crm-top">
@@ -1156,6 +1180,7 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
           <b>נבחרו {selected.length}</b>
           <button type="button" onClick={() => setSelected(hits ? hits.map((row) => row.id) : arranged.slice(0, shown).map((row) => row.id))}>בחר מוצגים</button>
           <button type="button" onClick={() => { setBulkOpen(true); setBulkNote(""); }}>שינוי / העברה</button>
+          <button type="button" disabled={busy} onClick={() => void duplicateSelected()}>{busy ? "משכפל" : "שכפול"}</button>
           <button type="button" className="light" onClick={() => setSelected([])}>נקה</button>
         </div>
       ) : null}
