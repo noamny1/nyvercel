@@ -377,6 +377,62 @@
 .parasha-preview .parasha-slide header em, .parasha-preview .parasha-body span { font-size: 14px; }
 .parasha-preview .parasha-slide header em img { width: 46px; height: 36px; border-radius: 8px; }
 
+.shabbat-times {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 28px 48px 32px;
+  direction: rtl;
+  text-align: center;
+  color: #F4F1ED;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 50% 0%, #7a3142 0%, #3a1520 42%, #14080c 100%);
+}
+.shabbat-kicker {
+  margin: 0;
+  color: #e6d3ae;
+  font-size: 22px;
+  letter-spacing: 0.22em;
+}
+.shabbat-times strong {
+  font-size: 62px;
+  font-weight: 500;
+  line-height: 1.12;
+}
+.shabbat-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 22px;
+  width: min(780px, 100%);
+}
+.shabbat-cards article {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 18px 14px 16px;
+  border: 1px solid rgba(230, 211, 174, 0.6);
+  border-radius: 24px;
+  background: rgba(20, 8, 12, 0.38);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+}
+.shabbat-cards img { width: 70px; height: 56px; object-fit: contain; }
+.shabbat-cards span { color: #e6d3ae; font-size: 22px; }
+.shabbat-cards b { font-size: 62px; font-weight: 600; line-height: 1; letter-spacing: 0.03em; }
+.shabbat-times em { font-style: normal; color: #e6d3ae; font-size: 22px; }
+.parasha-preview .shabbat-times { height: 280px; gap: 8px; padding: 12px; }
+.parasha-preview .shabbat-times strong { font-size: 26px; }
+.parasha-preview .shabbat-cards { gap: 8px; }
+.parasha-preview .shabbat-cards article { padding: 8px; border-radius: 12px; }
+.parasha-preview .shabbat-cards b { font-size: 26px; }
+.parasha-preview .shabbat-cards img { width: 32px; height: 26px; }
+.parasha-preview .shabbat-kicker,
+.parasha-preview .shabbat-cards span,
+.parasha-preview .shabbat-times em { font-size: 12px; letter-spacing: 0.08em; }
+
 .know {
   position: relative;
   height: 100%;

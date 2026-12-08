@@ -32,7 +32,7 @@ import { FIXED_VIDEOS, clientSetsDuration, fillLine } from "@/lib/ready-slides";
 import { landscapeOfDay } from "@/lib/landscapes";
 import { newsTickerOn, slideIsOn } from "@/lib/schedule";
 import { CITIES } from "@/lib/cities";
-import { parashaPace, shabbatTimes, weeklyPortion } from "@/lib/shabbat";
+import { shabbatTimes, weeklyPortion } from "@/lib/shabbat";
 import { isThemeId, isFaultTheme } from "@/lib/themes";
 import { weatherFor } from "@/lib/weather";
 import "@/components/player/player.css";
@@ -127,14 +127,13 @@ export default async function ScreenView({ params }: { params: Promise<{ id: str
       : (screen.newsCount || 8);
 
   const needsParasha = visible.some((slide) => slide.templateId === "weekly-parasha");
-  const [weather, shabbat, headlines, rates, silenced, takeover, pace, portion] = await Promise.all([
+  const [weather, shabbat, headlines, rates, silenced, takeover, portion] = await Promise.all([
     weatherFor([city, screen.name, source.name].filter(Boolean).join(" ")).catch(() => null),
     shabbatTimes(city).catch(() => null),
     newsOff ? Promise.resolve([]) : liveHeadlines(newsSource, newsTake).catch(() => []),
     markets().catch(() => []),
     musicSilenced(),
     screenTakeover(),
-    needsParasha ? parashaPace().catch(() => 180) : Promise.resolve(0),
     needsParasha ? weeklyPortion().catch(() => ({ parsha: "", verses: [] as string[] })) : Promise.resolve(null),
   ]);
   const greet = welcome(street, number, city);
@@ -186,6 +185,7 @@ export default async function ScreenView({ params }: { params: Promise<{ id: str
               ?? FIXED_VIDEOS.find((item) => slide.imageUrl.split("?")[0] === item.url.split("?")[0]);
             const character = Boolean(official?.url.startsWith("/safety/"));
             const parasha = slide.templateId === "weekly-parasha";
+            const times = slide.templateId === "shabbat-times";
             let flow = "";
             let full = false;
             let day = "";
@@ -201,18 +201,17 @@ export default async function ScreenView({ params }: { params: Promise<{ id: str
               to = stored.to || "";
               token = stored.token || "";
             } catch { flow = ""; }
-            const slow = parasha ? Math.max(180, slide.duration || 0, flow === "static" ? 180 : pace) : 0;
             const meta = { day, from, to };
             return {
             imageUrl: slide.templateId === "landscapes" ? landscapeOfDay() : (official?.url || slide.imageUrl),
-            duration: clientSetsDuration(slide.templateId) ? slide.duration : official?.duration || slow || slide.duration,
+            duration: clientSetsDuration(slide.templateId) ? Math.max(3, slide.duration || 8) : official?.duration || slide.duration,
             kind: slide.kind,
             templateId: slide.templateId,
-            title: parasha ? (portion?.parsha || shabbat?.parsha || "") : character ? (slide.title || official?.title || "") : fillLine(slide.title, meta),
+            title: parasha || times ? (portion?.parsha || shabbat?.parsha || "") : character ? (slide.title || official?.title || "") : fillLine(slide.title, meta),
             detail: character ? (slide.detail || official?.line || "") : fillLine(slide.detail, meta),
-            candles: parasha ? shabbat?.candles || "" : "",
-            havdalah: parasha ? shabbat?.havdalah || "" : "",
-            city: parasha ? shabbat?.city || city : "",
+            candles: parasha || times ? shabbat?.candles || "" : "",
+            havdalah: parasha || times ? shabbat?.havdalah || "" : "",
+            city: parasha || times ? shabbat?.city || city : "",
             verses: parasha ? portion?.verses || [] : [],
             still: parasha && flow === "static",
             full,

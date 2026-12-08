@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { ParashaSlide } from "@/modules/player/ParashaSlide";
+import { ShabbatTimesSlide } from "@/modules/player/ShabbatTimesSlide";
 import { KnowledgeSlide } from "@/modules/player/KnowledgeSlide";
 import { CharacterVideo, PestVideo, QrSlide } from "@/modules/player/SpecialSlides";
 import { isDeckId } from "@/modules/slides/decks";
@@ -216,6 +217,9 @@ function SlideFace({ slide, onReady, live = true }: { slide: PlaySlide; onReady?
   if (slide.templateId === "landscapes") {
     const url = landscapeOfDay();
     return <img className="slide-image" src={url} alt="נוף" onLoad={onReady} onError={onReady} />;
+  }
+  if (slide.templateId === "shabbat-times") {
+    return <ShabbatTimesSlide name={slide.title || ""} candles={slide.candles || ""} havdalah={slide.havdalah || ""} city={slide.city || ""} />;
   }
   if (slide.templateId === "weekly-parasha") {
     return <ParashaSlide name={slide.title || ""} candles={slide.candles || ""} havdalah={slide.havdalah || ""} city={slide.city || ""} verses={slide.verses || []} seconds={slide.duration} still={slide.still} />;

@@ -23,7 +23,7 @@ export function ParashaSlide({
   const text = useRef<HTMLParagraphElement>(null);
   const [lines, setLines] = useState(verses);
   const columns = lines.length > 120 ? 4 : lines.length > 70 ? 3 : lines.length > 32 ? 2 : 1;
-  const pace = Math.max(seconds || 180, Math.round(lines.length * 2.2));
+  const pace = Math.max(8, seconds || 20);
 
   useEffect(() => {
     if (verses.length) {

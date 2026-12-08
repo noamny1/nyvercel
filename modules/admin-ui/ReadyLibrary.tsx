@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { SlideAgent } from "@/modules/admin-ui/SlideAgent";
 import { ParashaSlide } from "@/modules/player/ParashaSlide";
+import { ShabbatTimesSlide } from "@/modules/player/ShabbatTimesSlide";
 import { KnowledgeSlide } from "@/modules/player/KnowledgeSlide";
 import { isDeckId, type DeckId } from "@/modules/slides/decks";
 import { fillLine, FIXED_VIDEOS, READY_SLIDES, WEEKDAYS, clientSetsDuration, defaultWeekdays, readMeta, templateSeconds, type ReadySlide, type SlideMeta } from "@/modules/slides/ready";
@@ -115,7 +116,7 @@ function DeckPreview({ id }: { id: DeckId }) {
   );
 }
 
-function LiveParasha({ city, screen = "", still = false }: { city: string; screen?: string; still?: boolean }) {
+function LiveParasha({ city, screen = "", still = false, times = false }: { city: string; screen?: string; still?: boolean; times?: boolean }) {
   const [reading, setReading] = useState<{ parsha: string; candles: string; havdalah?: string; city: string; verses: string[] } | null>(null);
   useEffect(() => {
     let stop = false;
@@ -130,7 +131,11 @@ function LiveParasha({ city, screen = "", still = false }: { city: string; scree
   }, [city, screen]);
   return (
     <div className="parasha-preview">
-      <ParashaSlide name={reading?.parsha || ""} candles={reading?.candles || ""} havdalah={reading?.havdalah || ""} city={reading?.city || city} verses={reading?.verses || []} seconds={180} still={still} />
+      {times ? (
+        <ShabbatTimesSlide name={reading?.parsha || ""} candles={reading?.candles || ""} havdalah={reading?.havdalah || ""} city={reading?.city || city} />
+      ) : (
+        <ParashaSlide name={reading?.parsha || ""} candles={reading?.candles || ""} havdalah={reading?.havdalah || ""} city={reading?.city || city} verses={reading?.verses || []} seconds={20} still={still} />
+      )}
     </div>
   );
 }
@@ -299,7 +304,7 @@ export function ReadyLibrary({ onAdd, city = "", screen = "", addLabel = "הוס
         title: fillLine(named ? (extra.name.trim() || heading) : heading, meta),
         detail: fillLine(body, meta),
         meta: withFull(stored, extra.full),
-        duration: open.id === "weekly-parasha" ? Math.max(180, extra.seconds || 180) : Math.max(3, extra.seconds || templateSeconds(open.id)),
+        duration: Math.max(3, extra.seconds || templateSeconds(open.id)),
         ...scheduleOf(extra),
       });
       setOpen(null);
@@ -320,7 +325,7 @@ export function ReadyLibrary({ onAdd, city = "", screen = "", addLabel = "הוס
         templateId: video.id,
         title: extra.name.trim() || video.title,
         detail: line.trim() || video.line,
-        duration: video.duration,
+        duration: Math.max(3, extra.seconds || video.duration),
         meta: withFull({}, extra.full),
         ...scheduleOf(extra),
       });
@@ -474,7 +479,7 @@ export function ReadyLibrary({ onAdd, city = "", screen = "", addLabel = "הוס
                   <p>הסרטון קבוע. אפשר לשנות את הכותרת ואת המלל שמופיעים עליו.</p>
                 </>
               )}
-              <ExtraFields extra={extra} setExtra={setExtra} seconds lockSeconds />
+              <ExtraFields extra={extra} setExtra={setExtra} seconds />
               <button type="button" disabled={busy} onClick={() => void addFixed(preview, previewLine).then(() => setPreview(null))}>{busy ? "שומר..." : addLabel}</button>
               <button type="button" className="light" onClick={() => setPreview(null)}>סגירה</button>
               {error ? <p className="error">{error}</p> : null}
@@ -485,7 +490,7 @@ export function ReadyLibrary({ onAdd, city = "", screen = "", addLabel = "הוס
       {open ? (
         <div className="slide-modal" role="dialog" aria-modal="true" onClick={() => setOpen(null)}>
           <div className="slide-modal-card" onClick={(event) => event.stopPropagation()}>
-            {open.id === "weekly-parasha" ? <LiveParasha city={city} screen={screen} still={meta.flow === "static"} /> : isDeckId(open.id) ? <DeckPreview id={open.id} /> : open.id === "rule-smoke-gif" ? <SmokePreview image={open.image} title={heading} line={body} /> : <Photo slide={open} meta={meta} title={heading} line={body} />}
+            {open.id === "weekly-parasha" ? <LiveParasha city={city} screen={screen} still={meta.flow === "static"} /> : open.id === "shabbat-times" ? <LiveParasha city={city} screen={screen} times /> : isDeckId(open.id) ? <DeckPreview id={open.id} /> : open.id === "rule-smoke-gif" ? <SmokePreview image={open.image} title={heading} line={body} /> : <Photo slide={open} meta={meta} title={heading} line={body} />}
             <div className="slide-modal-actions">
               {open.id === "weekly-parasha" ? (
                 <FlowPick flow={meta.flow} onPick={(flow) => setMeta({ ...meta, flow })} />
@@ -692,7 +697,7 @@ export function SavedSlideEditor({
     try { return JSON.parse(slide.meta || "{}").full === true; } catch { return false; }
   });
   const locked = Boolean(official) && !clientSetsDuration(slide.templateId);
-  const [seconds, setSeconds] = useState(slide.templateId === "weekly-parasha" ? Math.max(180, slide.duration) : locked ? (official?.duration || slide.duration) : slide.duration);
+  const [seconds, setSeconds] = useState(locked ? (official?.duration || slide.duration) : slide.duration);
   const kind = slide.kind || "image";
   const editable = showsCopy(kind, slide.templateId) && !slide.imageUrl.toLowerCase().includes(".pdf");
   async function saveAll() {
@@ -710,7 +715,7 @@ export function SavedSlideEditor({
       startsOn: startsOn || todayInIsrael(),
       endsOn,
       meta: JSON.stringify(base),
-      ...(!locked ? { duration: slide.templateId === "weekly-parasha" ? Math.max(180, seconds) : Math.max(qr ? 8 : pest ? 5 : 3, seconds) } : {}),
+      ...(!locked ? { duration: Math.max(3, seconds || 3) } : {}),
       ...((editable || pest || character || smoke) ? { title: heading, detail: body } : {}),
       ...(qr ? { title: heading, detail: body } : {}),
       ...(!(editable || pest || qr || character || smoke) ? { title: heading } : {}),
@@ -737,7 +742,7 @@ export function SavedSlideEditor({
             <p>זה המלל שמופיע על המסך. משנים כאן ולוחצים שמירה.</p>
           </div>
         ) : null}
-        {slide.templateId === "weekly-parasha" ? <LiveParasha city={city} screen={screen} still={meta.flow === "static"} /> : isDeckId(slide.templateId) ? <DeckPreview id={slide.templateId} /> : pest && official ? (
+        {slide.templateId === "weekly-parasha" ? <LiveParasha city={city} screen={screen} still={meta.flow === "static"} /> : slide.templateId === "shabbat-times" ? <LiveParasha city={city} screen={screen} times /> : isDeckId(slide.templateId) ? <DeckPreview id={slide.templateId} /> : pest && official ? (
           <div className="pest-preview">
             <PestVideo src={official.url} poster={official.poster} title={heading} detail={body} day={meta.day} from={meta.from} />
           </div>
@@ -861,7 +866,7 @@ export function SavedSlideEditor({
           {kind === "youtube" && fixed && !pest && !character ? <p>סרטון קבוע. אפשר למחוק אותו מהמסך, אבל אי אפשר להחליף את הקישור.</p> : null}
           {slide.templateId === "group-promo" ? <p>סרטון תדמית של הקבוצה. מחיקה מסירה אותו רק מהכתובת הזו.</p> : null}
           <label>שניות<input type="number" min={qr ? 8 : pest ? 5 : 3} value={seconds} readOnly={locked} onChange={(event) => setSeconds(Number(event.target.value))} /></label>
-          {locked ? <p>האורך נקבע לפי הסרטון: {official?.duration} שניות.</p> : null}
+          {locked ? <p>האורך נקבע לפי הסרטון: {official?.duration} שניות.</p> : official ? <p>אפשר להאריך או לקצר. אם הזמן ארוך מהסרטון, הוא חוזר על עצמו.</p> : null}
           {pest ? <p>הסרטון חוזר על עצמו לפי מספר השניות.</p> : null}
           <fieldset className="day-picks">
             <legend>ימים בשבוע</legend>

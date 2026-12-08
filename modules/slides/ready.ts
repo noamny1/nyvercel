@@ -42,6 +42,7 @@ export const READY_SLIDES: ReadySlide[] = [
   { id: "rule-recycle", category: "הודעות כלליות", title: "מחזור", line: "מפרידים פסולת: נייר, אריזות, בקבוקים ופסולת רגילה.\nכך הלובי נשאר נקי, וכולם נהנים.", image: "/ready-slides/rule-recycle.jpg", defaults: {} },
   { id: "greet-shabbat", category: "ברכות", title: "שבת שלום", line: "מאחלים לכל הדיירים שבת שקטה", image: "/ready-slides/greet-shabbat.jpg", defaults: {} },
   { id: "weekly-parasha", category: "ברכות", title: "פרשת השבוע", line: "השם מתעדכן לבד בכל שבוע", image: "/ready-slides/greet-shabbat.jpg", defaults: {} },
+  { id: "shabbat-times", category: "ברכות", title: "זמני כניסת שבת", line: "כניסת שבת, יציאת שבת ושם הפרשה. מתעדכן לבד", image: "/ready-slides/greet-shabbat.jpg", defaults: {} },
   { id: "greet-mazal", category: "ברכות", title: "מזל טוב", line: "מזל טוב.\nשתהיה זו שמחה גדולה, ובריאות לכל המשפחה.", image: "/ready-slides/greet-mazal.jpg", defaults: {} },
   { id: "greet-welcome", category: "ברכות", title: "ברוכים הבאים", line: "שמחים לארח אתכם בלובי", image: "/ready-slides/greet-welcome.jpg", defaults: {} },
   { id: "greet-holiday", category: "ברכות", title: "חג שמח", line: "חג שמח לכל דיירי הבניין.\nמאחלים ימים של שמחה, בריאות ושקט בבית.", image: "/ready-slides/greet-holiday.jpg", defaults: {} },
@@ -99,7 +100,8 @@ export function fillLine(line: string, meta: SlideMeta) {
 }
 
 export function templateSeconds(id: string) {
-  if (id === "weekly-parasha") return 180;
+  if (id === "weekly-parasha") return 20;
+  if (id === "shabbat-times") return 16;
   if (id === "fault-water" || id === "fault-power") return 16;
   if (id === "daily-health" || id === "did-you-know" || id === "street-people") return 32;
   if (id === "greet-building") return 24;
@@ -110,7 +112,8 @@ export function templateSeconds(id: string) {
 }
 
 export function clientSetsDuration(templateId?: string) {
-  return templateId === "fixed-pest";
+  if (!templateId) return false;
+  return templateId === "weekly-parasha" || templateId === "shabbat-times" || templateId === "veahavta" || templateId.startsWith("fixed-");
 }
 
 export function readMeta(value: string, fallback: SlideMeta): SlideMeta {
