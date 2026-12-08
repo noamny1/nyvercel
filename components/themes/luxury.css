@@ -13,7 +13,8 @@
   border-radius: 16px;
   overflow: hidden;
 }
-.layout-luxury .slide-image { object-fit: contain; background: #252525; }
+.layout-luxury .slide-image { object-fit: cover; object-position: center; background: #252525; }
+.layout-luxury .slide-frame .slide-image { object-fit: contain; background: #252525; }
 .layout-luxury .slide-copy strong { font-weight: 400; }
 .layout-luxury .slide-copy span { color: #e6d3ae; }
 .layout-luxury .ticker { display: none; }
