@@ -189,6 +189,11 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
   const [niritResult, setNiritResult] = useState<{ updated: { name: string; account: string; amount?: string }[]; already: { name: string; account: string; amount?: string }[]; pending: { name: string; account: string; amount?: string }[]; unknown: string[] } | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [note, setNote] = useState("");
+  const [selected, setSelected] = useState<number[]>([]);
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [bulkBoard, setBulkBoard] = useState("");
+  const [bulkFields, setBulkFields] = useState<Record<string, string>>({});
+  const [bulkNote, setBulkNote] = useState("");
   const [addedChoices, setAddedChoices] = useState<Record<string, string[]>>({});
   const [dragId, setDragId] = useState(0);
   const [dragOrder, setDragOrder] = useState<number[] | null>(null);
@@ -786,8 +791,66 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
     }
   }
 
+  function toggleSelected(id: number) {
+    setSelected((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id]);
+  }
+
+  function tick(id: number) {
+    return (
+      <input
+        className="crm-tick"
+        type="checkbox"
+        checked={selected.includes(id)}
+        aria-label="בחירה"
+        onPointerDown={(event) => event.stopPropagation()}
+        onClick={(event) => event.stopPropagation()}
+        onChange={() => toggleSelected(id)}
+      />
+    );
+  }
+
+  async function applyBulk() {
+    const fields = Object.fromEntries(Object.entries(bulkFields).filter(([, value]) => value.trim()));
+    if (!bulkBoard && !Object.keys(fields).length) {
+      setBulkNote("בחר לשונית או לפחות שינוי אחד");
+      return;
+    }
+    setBusy(true);
+    setBulkNote("");
+    const known = [...Object.values(cache).flat(), ...(hits || [])];
+    const touched = new Set<string>();
+    for (const id of selected) {
+      const row = known.find((item) => item.id === id);
+      if (row) touched.add(place(row));
+    }
+    if (bulkBoard) touched.add(bulkBoard);
+    try {
+      const response = await fetch("/api/crm/bulk", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        cache: "no-store",
+        body: JSON.stringify({ ids: selected, board: bulkBoard, fields }),
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        setBulkNote("הפעולה נכשלה");
+        return;
+      }
+      await Promise.all([...touched].map((name) => reloadBoard(name)).concat(reloadCounts(), refreshSearch()));
+      setSelected([]);
+      setBulkOpen(false);
+      setBulkBoard("");
+      setBulkFields({});
+      setNote(`עודכנו ${body.count || selected.length} רשומות`);
+    } catch {
+      setBulkNote("הפעולה נכשלה");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
-    <div className="crm-app" dir="rtl">
+    <div className={selected.length ? "crm-app has-bulk" : "crm-app"} dir="rtl">
       <header className="crm-top">
         <div className="crm-top-row">
           <h1>CRM</h1>
@@ -934,6 +997,7 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
               return (
                 <button key={row.id} type="button" className="crm-line active" onClick={() => open(row)}>
                   <strong className="crm-name">
+                    {tick(row.id)}
                     {row.name}
                     <small style={{ color: paint.fg, background: paint.bg }}>{`מופיע ב${placeLabel(where)}`}</small>
                   </strong>
@@ -1004,7 +1068,7 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
           if (place(row) === HISTORY) {
             return (
               <button key={row.id} type="button" data-row={row.id} className={dragId === row.id ? "crm-line task dragging" : "crm-line task"} {...rowDrag(row.id)} onClick={() => openRow(row)}>
-                <strong className="crm-name">{row.name}</strong>
+                <strong className="crm-name">{tick(row.id)}{row.name}</strong>
                 <span>{row.fields["עיר"]}</span>
                 <span className="crm-note-line">{row.fields["תכולת העבודה"]}</span>
                 <span>{row.fields["נסגר על ידי"]}</span>
@@ -1015,7 +1079,7 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
           if (TASKS.includes(row.board)) {
             return (
               <button key={row.id} type="button" data-row={row.id} className={dragId === row.id ? "crm-line task dragging" : "crm-line task"} {...rowDrag(row.id)} onClick={() => openRow(row)}>
-                <strong className="crm-name">{row.name}</strong>
+                <strong className="crm-name">{tick(row.id)}{row.name}</strong>
                 <span>{row.fields["עיר"]}</span>
                 <span className="crm-note-line">{row.fields["תכולת העבודה"]}</span>
                 <span className="crm-note-line">{row.fields["הערות"]}</span>
@@ -1037,7 +1101,7 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
           if (standing) {
             return (
               <div key={row.id} data-row={row.id} className={dragId === row.id ? "crm-line bank dragging" : "crm-line bank"} {...rowDrag(row.id)} onClick={() => openRow(row)}>
-                <strong className="crm-name">{row.name}</strong>
+                <strong className="crm-name">{tick(row.id)}{row.name}</strong>
                 <span className="crm-note-line">{extra}</span>
                 <span>{account}</span>
                 {payMonths.map((month) => {
@@ -1063,7 +1127,7 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
           }
           return (
             <button key={row.id} type="button" data-row={row.id} className={`${row.board === "כתובות פעילות" || row.board === "ארכיון" ? "crm-line active" : "crm-line"}${dragId === row.id ? " dragging" : ""}`} {...rowDrag(row.id)} onClick={() => openRow(row)}>
-              <strong className="crm-name">{row.name}</strong>
+              <strong className="crm-name">{tick(row.id)}{row.name}</strong>
               <span>{city}</span>
               <span>{kind}</span>
               <span className="crm-note-line">{extra}</span>
@@ -1087,6 +1151,51 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
           עוד {Math.min(40, visible.length - shown)}
         </button>
       )}
+      {selected.length && !editing ? (
+        <div className="crm-bulk">
+          <b>נבחרו {selected.length}</b>
+          <button type="button" onClick={() => setSelected(hits ? hits.map((row) => row.id) : arranged.slice(0, shown).map((row) => row.id))}>בחר מוצגים</button>
+          <button type="button" onClick={() => { setBulkOpen(true); setBulkNote(""); }}>שינוי / העברה</button>
+          <button type="button" className="light" onClick={() => setSelected([])}>נקה</button>
+        </div>
+      ) : null}
+      {bulkOpen ? (
+        <div className="crm-bulk-panel" onClick={() => setBulkOpen(false)}>
+          <div className="crm-bulk-card" onClick={(event) => event.stopPropagation()}>
+            <h3>פעולה על {selected.length} רשומות</h3>
+            <p>רק מה שממלאים מתעדכן. שדה ריק לא נמחק.</p>
+            <label>
+              העברה ללשונית
+              <select value={bulkBoard} onChange={(event) => setBulkBoard(event.target.value)}>
+                <option value="">בלי העברה</option>
+                {BOARDS.map((name) => <option key={name} value={name}>{placeLabel(name)}</option>)}
+              </select>
+            </label>
+            {CHOICE_FIELDS.map((key) => (
+              <label key={key}>
+                {key}
+                <select value={bulkFields[key] || ""} onChange={(event) => setBulkFields((current) => ({ ...current, [key]: event.target.value }))}>
+                  <option value="">בלי שינוי</option>
+                  {(choices[key] || []).map((value) => <option key={value} value={value}>{value}</option>)}
+                </select>
+              </label>
+            ))}
+            <label>
+              תשלום חודשי
+              <input value={bulkFields["תשלום חודשי"] || ""} onChange={(event) => setBulkFields((current) => ({ ...current, "תשלום חודשי": event.target.value }))} placeholder="בלי שינוי" />
+            </label>
+            <label>
+              הערות
+              <input value={bulkFields["הערות"] || ""} onChange={(event) => setBulkFields((current) => ({ ...current, "הערות": event.target.value }))} placeholder="בלי שינוי" />
+            </label>
+            {bulkNote ? <p>{bulkNote}</p> : null}
+            <div className="crm-bulk-actions">
+              <button type="button" className="stop" onClick={() => setBulkOpen(false)}>ביטול</button>
+              <button type="button" className="go" disabled={busy} onClick={() => void applyBulk()}>{busy ? "מעדכן" : "בצע"}</button>
+            </div>
+          </div>
+        </div>
+      ) : null}
       {editing && (
         <div className="crm-editor">
           <div className="crm-editor-body">

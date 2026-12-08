@@ -160,7 +160,23 @@
 .crm-head { position: sticky; top: 0; z-index: 1; background: #5a1f2b; color: #f3e6c4; font-size: 13px; font-weight: 800; }
 .crm-app .crm-head .crm-sort { color: #f3e6c4; font-size: 13px; font-weight: 800; text-align: right; cursor: pointer; }
 .crm-app .crm-head .crm-sort.on { color: #fff; }
-.crm-app .crm-line { width: 100%; text-align: right; background: #fff; color: #1c1412; border: 0; border-bottom: 1px solid #f0e8e0; border-radius: 0; }
+.crm-app .crm-line { width: 100%; text-align: right; background: #fff; color: #1c1412; border: 0; border-bottom: 1px solid #f0e8e0; border-radius: 0; cursor: pointer; }
+.crm-app .crm-tick { width: 18px; height: 18px; margin: 0; accent-color: #5a1f2b; flex: 0 0 auto; }
+.crm-app.has-bulk { padding-bottom: 78px; }
+.crm-bulk { position: fixed; z-index: 7; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px; background: #5a1f2b; color: #f3e6c4; border-radius: 16px; box-shadow: 0 10px 24px rgba(28, 20, 18, .28); }
+.crm-bulk b { font-size: 15px; }
+.crm-bulk button { background: #f3e6c4; color: #5a1f2b; border: 0; border-radius: 999px; padding: 8px 12px; font-weight: 800; }
+.crm-bulk button.light { background: transparent; color: #f3e6c4; border: 1px solid rgba(243, 230, 196, .55); }
+.crm-bulk-panel { position: fixed; inset: 0; z-index: 12; background: rgba(28, 20, 18, .45); display: flex; align-items: flex-end; justify-content: center; }
+.crm-bulk-card { width: min(560px, 100%); max-height: 88vh; overflow: auto; background: #f7f1ea; border-radius: 18px 18px 0 0; padding: 16px 14px calc(16px + env(safe-area-inset-bottom)); }
+.crm-bulk-card h3 { margin: 0 0 6px; color: #5a1f2b; }
+.crm-bulk-card p { margin: 0 0 10px; color: #6b625c; font-size: 13px; }
+.crm-bulk-card label { display: grid; gap: 4px; margin-bottom: 10px; color: #5a1f2b; font-size: 13px; font-weight: 800; }
+.crm-bulk-card select, .crm-bulk-card input { width: 100%; border: 1px solid #ead7c4; border-radius: 12px; padding: 10px; background: #fff; color: #1c1412; font: inherit; font-weight: 600; }
+.crm-bulk-actions { display: flex; gap: 8px; }
+.crm-bulk-actions button { flex: 1; border-radius: 12px; padding: 12px; font-weight: 800; }
+.crm-bulk-actions .go { background: #5a1f2b; color: #f3e6c4; border: 0; }
+.crm-bulk-actions .stop { background: #fff; color: #5a1f2b; border: 1px solid #ead7c4; }
 .crm-app .crm-line:hover { background: #fbf7f1; }
 .crm-app .crm-line .crm-name { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 16px; }
 .crm-app .crm-line .crm-name small { flex-basis: 100%; }
