@@ -26,13 +26,14 @@ function money(value: string | undefined) {
 export async function POST(req: Request) {
   const session = await requireSession();
   if (!session || !isSystemAdmin(session)) return NextResponse.json({ error: "forbidden" }, { status: 403 });
-  const body = await req.json().catch(() => ({}));
-  const ids = [...new Set((Array.isArray(body.ids) ? body.ids : []).map(Number).filter((id: number) => Number.isInteger(id) && id > 0))].slice(0, 300);
+  const body = await req.json().catch(() => ({})) as { ids?: unknown; board?: unknown; fields?: unknown };
+  const list = Array.isArray(body.ids) ? body.ids : [];
+  const ids = [...new Set(list.map((item) => Number(item)).filter((id) => Number.isInteger(id) && id > 0))].slice(0, 300);
   if (!ids.length) return NextResponse.json({ error: "empty" }, { status: 400 });
   const board = String(body.board || "").trim().slice(0, 80);
   if (board && !(BOARDS as readonly string[]).includes(board)) return NextResponse.json({ error: "board" }, { status: 400 });
   const patch: Record<string, string> = {};
-  const incoming = body.fields && typeof body.fields === "object" ? body.fields as Record<string, unknown> : {};
+  const incoming = body.fields && typeof body.fields === "object" && !Array.isArray(body.fields) ? body.fields as Record<string, unknown> : {};
   for (const key of [...CHOICE_FIELDS, ...EXTRA]) {
     const value = String(incoming[key] ?? "").trim().slice(0, 500);
     if (value) patch[key] = value;
