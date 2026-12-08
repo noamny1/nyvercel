@@ -105,6 +105,25 @@ function placeLabel(board: string) {
   if (board === "הזמנות חדשות-ומשימות") return "הזמנות";
   return BILLING_LABEL[board] || board;
 }
+
+function placePaint(board: string) {
+  const paints: Record<string, { bg: string; fg: string }> = {
+    "כתובות פעילות": { bg: "#e7f6ec", fg: "#157a3a" },
+    "הזמנות חדשות-ומשימות": { bg: "#f8ead8", fg: "#9a4d08" },
+    "משימות נירית": { bg: "#f3e6ea", fg: "#8a2340" },
+    "משימות נועם": { bg: "#e7eef8", fg: "#1d4e89" },
+    "משימות יובל": { bg: "#f1e8f8", fg: "#6b3fa0" },
+    "היסטורית משימות": { bg: "#eeeae6", fg: "#6b625c" },
+    "חיוב חד פעמי": { bg: "#fff1d6", fg: "#8a5a00" },
+    "חיוב מס\"ב 16 לחודש": { bg: "#e5f4f4", fg: "#0f6e6e" },
+    "הוראות קבע וועד": { bg: "#fde8ef", fg: "#9a3b5a" },
+    "העברות בנקאיות חברות ניהול": { bg: "#e8eaf6", fg: "#3949ab" },
+    "ארנון תשלומים": { bg: "#f8f0d8", fg: "#7a5b12" },
+    "ניתוקים": { bg: "#fdecec", fg: "#b42318" },
+    "ארכיון": { bg: "#eceff3", fg: "#3d4a5c" },
+  };
+  return paints[board] || { bg: "#f3eee8", fg: "#5a1f2b" };
+}
 const BILLING = ["חיוב מס\"ב 16 לחודש", "הוראות קבע וועד", "העברות בנקאיות חברות ניהול", "ארנון תשלומים"];
 const BILLING_LABEL: Record<string, string> = {
   "חיוב מס\"ב 16 לחודש": "מס\"ב 16",
@@ -910,11 +929,13 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
               const extra = row.fields["הערות"] || row.fields["תכולת העבודה"];
               const method = row.fields["אמצעי תשלום"] || "";
               const pay = [monthly ? `₪ ${monthly}` : "", monthly2 ? `₪ ${monthly2}` : ""].filter(Boolean).join(" · ");
+              const where = place(row);
+              const paint = placePaint(where);
               return (
                 <button key={row.id} type="button" className="crm-line active" onClick={() => open(row)}>
                   <strong className="crm-name">
                     {row.name}
-                    <small>{`מופיע ב${placeLabel(place(row))}`}</small>
+                    <small style={{ color: paint.fg, background: paint.bg }}>{`מופיע ב${placeLabel(where)}`}</small>
                   </strong>
                   <span>{city}</span>
                   <span>{kind}</span>
