@@ -108,12 +108,14 @@ async function loadCreditRows(board: string, withSort: boolean) {
     ? await prisma.$queryRaw<{ id: number; name: string; board: string; createdAt: Date; fields: unknown; sort: number }[]>`
         SELECT id, name, board, "createdAt", fields, sort
         FROM "CrmClient"
-        WHERE COALESCE(fields->>'אמצעי תשלום', '') LIKE '%אשראי%'
+        WHERE board = 'כתובות פעילות'
+          AND COALESCE(fields->>'אמצעי תשלום', '') LIKE '%אשראי%'
       `
     : await prisma.$queryRaw<{ id: number; name: string; board: string; createdAt: Date; fields: unknown; sort?: number }[]>`
         SELECT id, name, board, "createdAt", fields
         FROM "CrmClient"
-        WHERE COALESCE(fields->>'אמצעי תשלום', '') LIKE '%אשראי%'
+        WHERE board = 'כתובות פעילות'
+          AND COALESCE(fields->>'אמצעי תשלום', '') LIKE '%אשראי%'
       `;
   return rows
     .map((client) => ({
@@ -142,7 +144,8 @@ export async function loadCounts() {
   const credit = await prisma.$queryRaw<{ method: string | null }[]>`
     SELECT fields->>'אמצעי תשלום' AS method
     FROM "CrmClient"
-    WHERE COALESCE(fields->>'אמצעי תשלום', '') LIKE '%אשראי%'
+    WHERE board = 'כתובות פעילות'
+      AND COALESCE(fields->>'אמצעי תשלום', '') LIKE '%אשראי%'
   `;
   counts[CREDIT_10] = 0;
   counts[CREDIT_16] = 0;
