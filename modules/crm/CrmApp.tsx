@@ -197,6 +197,7 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
   const [bulkBoard, setBulkBoard] = useState("");
   const [bulkFields, setBulkFields] = useState<Record<string, string>>({});
   const [bulkNote, setBulkNote] = useState("");
+  const [choiceBase, setChoiceBase] = useState(choiceValues);
   const [addedChoices, setAddedChoices] = useState<Record<string, string[]>>({});
   const [dragId, setDragId] = useState(0);
   const [dragOrder, setDragOrder] = useState<number[] | null>(null);
@@ -210,11 +211,11 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
   const choices = useMemo(() => {
     const map: Record<string, string[]> = {};
     for (const key of CHOICE_FIELDS) {
-      const values = new Set<string>([...(choiceValues[key] || []), ...(addedChoices[key] || [])]);
+      const values = new Set<string>([...(choiceBase[key] || []), ...(addedChoices[key] || [])]);
       map[key] = Array.from(values).filter((value) => key !== "עיר" || isCity(value)).sort((a, b) => a.localeCompare(b, "he"));
     }
     return map;
-  }, [choiceValues, addedChoices]);
+  }, [choiceBase, addedChoices]);
 
   const items = cache[board] || [];
   const visible = useMemo(() => {
@@ -900,6 +901,53 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
     }
   }
 
+  function replaceClientType(from: string, to: string) {
+    const patch = (row: CrmRow) => row.fields["סוג לקוח"] === from ? { ...row, fields: { ...row.fields, "סוג לקוח": to } } : row;
+    setCache((current) => Object.fromEntries(Object.entries(current).map(([name, rows]) => [name, rows.map(patch)])));
+    setHits((current) => current?.map(patch) || current);
+    setDraft((current) => current["סוג לקוח"] === from ? { ...current, "סוג לקוח": to } : current);
+  }
+
+  async function renameClientType(from: string, to: string) {
+    const next = to.trim();
+    if (!next || next === from) return;
+    const response = await fetch("/api/crm/choices", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      cache: "no-store",
+      body: JSON.stringify({ from, to: next }),
+    });
+    if (!response.ok) throw new Error("failed");
+    setChoiceBase((current) => ({
+      ...current,
+      "סוג לקוח": Array.from(new Set((current["סוג לקוח"] || []).map((value) => value === from ? next : value))),
+    }));
+    setAddedChoices((current) => ({
+      ...current,
+      "סוג לקוח": (current["סוג לקוח"] || []).map((value) => value === from ? next : value),
+    }));
+    replaceClientType(from, next);
+  }
+
+  async function removeClientType(from: string) {
+    const response = await fetch("/api/crm/choices", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      cache: "no-store",
+      body: JSON.stringify({ from, remove: true }),
+    });
+    if (!response.ok) throw new Error("failed");
+    setChoiceBase((current) => ({
+      ...current,
+      "סוג לקוח": (current["סוג לקוח"] || []).filter((value) => value !== from),
+    }));
+    setAddedChoices((current) => ({
+      ...current,
+      "סוג לקוח": (current["סוג לקוח"] || []).filter((value) => value !== from),
+    }));
+    replaceClientType(from, "");
+  }
+
   return (
     <div className={selected.length ? "crm-app has-bulk" : "crm-app"} dir="rtl">
       <header className="crm-top">
@@ -1325,6 +1373,8 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
                       includeValue={key !== "עיר" || isCity(draft[key] || "")}
                       paint={key === "סטטוס" ? statusPaint : undefined}
                       onChange={(value) => setDraft((current) => ({ ...current, [key]: value }))}
+                      onRename={key === "סוג לקוח" ? renameClientType : undefined}
+                      onRemove={key === "סוג לקוח" ? removeClientType : undefined}
                       onAdd={(value) => {
                         setAddedChoices((current) => ({
                           ...current,
@@ -1439,6 +1489,8 @@ function ChoiceField({
   paint,
   onChange,
   onAdd,
+  onRename,
+  onRemove,
 }: {
   value: string;
   options: string[];
@@ -1446,11 +1498,18 @@ function ChoiceField({
   paint?: (value: string) => { bg: string; fg: string };
   onChange: (value: string) => void;
   onAdd: (value: string) => void;
+  onRename?: (from: string, to: string) => Promise<void>;
+  onRemove?: (from: string) => Promise<void>;
 }) {
   const [open, setOpen] = useState(false);
   const [adding, setAdding] = useState(false);
   const [custom, setCustom] = useState("");
   const [search, setSearch] = useState("");
+  const [editingName, setEditingName] = useState("");
+  const [editValue, setEditValue] = useState("");
+  const [pendingDelete, setPendingDelete] = useState("");
+  const [choiceNote, setChoiceNote] = useState("");
+  const [choiceBusy, setChoiceBusy] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
   const list = includeValue && value && !options.includes(value) ? [value, ...options] : options;
   const needle = search.trim();
@@ -1466,6 +1525,8 @@ function ChoiceField({
         });
         setAdding(false);
         setSearch("");
+        setEditingName("");
+        setPendingDelete("");
       }}>
         {value || "בחירה"}
       </button>
@@ -1482,14 +1543,48 @@ function ChoiceField({
             {!needle ? <button type="button" onClick={() => { onChange(""); setOpen(false); setSearch(""); }}>בחירה</button> : null}
             {shown.map((option) => {
               const color = paint?.(option);
+              if (onRename && editingName === option) {
+                return (
+                  <span key={option} className="crm-choice-edit">
+                    <input value={editValue} autoFocus onChange={(event) => setEditValue(event.target.value)} />
+                    <button type="button" disabled={choiceBusy} onClick={() => {
+                      const next = editValue.trim();
+                      if (!next || next === option) {
+                        setEditingName("");
+                        return;
+                      }
+                      setChoiceBusy(true);
+                      setChoiceNote("");
+                      void onRename(option, next).then(() => setEditingName("")).catch(() => setChoiceNote("השינוי נכשל")).finally(() => setChoiceBusy(false));
+                    }}>שמור</button>
+                  </span>
+                );
+              }
               return (
-                <button key={option} type="button" className={option === value ? "is-on has-tone" : color ? "has-tone" : undefined} style={color ? { background: color.bg, color: color.fg, fontWeight: 800 } : undefined} onClick={() => { onChange(option); setOpen(false); setSearch(""); }}>
-                  {option}
-                </button>
+                <span key={option} className="crm-choice-row">
+                  <button type="button" className={option === value ? "is-on has-tone" : color ? "has-tone" : undefined} style={color ? { background: color.bg, color: color.fg, fontWeight: 800 } : undefined} onClick={() => { onChange(option); setOpen(false); setSearch(""); }}>
+                    {option}
+                  </button>
+                  {onRename ? <button type="button" className="crm-choice-tool" onClick={() => { setEditingName(option); setEditValue(option); setPendingDelete(""); }}>עריכה</button> : null}
+                  {onRemove ? <button type="button" className="crm-choice-tool danger" onClick={() => { setPendingDelete(option); setEditingName(""); }}>מחיקה</button> : null}
+                </span>
               );
             })}
             {needle && !shown.length ? <span className="crm-choice-empty">אין תוצאות</span> : null}
           </span>
+          {pendingDelete ? (
+            <span className="crm-choice-confirm">
+              <span>למחוק את {pendingDelete}? הוא יוסר מכל הכתובות.</span>
+              <button type="button" disabled={choiceBusy} onClick={() => {
+                if (!onRemove) return;
+                setChoiceBusy(true);
+                setChoiceNote("");
+                void onRemove(pendingDelete).then(() => setPendingDelete("")).catch(() => setChoiceNote("המחיקה נכשלה")).finally(() => setChoiceBusy(false));
+              }}>אישור</button>
+              <button type="button" onClick={() => setPendingDelete("")}>ביטול</button>
+            </span>
+          ) : null}
+          {choiceNote ? <span className="crm-choice-empty">{choiceNote}</span> : null}
           <button type="button" className="crm-choice-add" onClick={() => setAdding(true)}>הוספת ערך חדש</button>
           {adding ? (
             <span className="crm-add-choice">

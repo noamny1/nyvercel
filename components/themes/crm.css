@@ -208,7 +208,14 @@
 .crm-app .crm-choice-menu button.is-on { background: #f6f3ef; }
 .crm-app .crm-choice-menu button.has-tone { margin: 4px 8px; width: calc(100% - 16px); border-radius: 10px; }
 .crm-app .crm-choice-menu button.has-tone.is-on { box-shadow: inset -4px 0 0 currentColor; }
-.crm-app .crm-choice-add { background: #f3e6c4 !important; color: #5a1f2b !important; font-weight: 800; }
+.crm-choice-row, .crm-choice-edit, .crm-choice-confirm { display: flex; align-items: center; gap: 4px; }
+.crm-choice-row > button:first-child, .crm-choice-edit input { flex: 1; min-width: 0; }
+.crm-app .crm-choice-tool { flex: 0 0 auto; width: auto; margin: 0 4px 0 0; padding: 6px 8px; border-radius: 8px; font-size: 12px; font-weight: 800; color: #5a1f2b; background: #f6f3ef; }
+.crm-app .crm-choice-tool.danger { color: #9c2f2f; }
+.crm-choice-edit { padding: 6px 8px; }
+.crm-app .crm-choice-edit input { border: 1px solid #e6ddd4; border-radius: 8px; padding: 8px; font: inherit; }
+.crm-app .crm-choice-edit button, .crm-choice-confirm button { width: auto; padding: 6px 10px; border-radius: 8px; font-weight: 800; color: #5a1f2b; background: #f3e6c4; }
+.crm-choice-confirm { padding: 8px; color: #5a1f2b; font-size: 13px; font-weight: 700; background: #fff6f4; }
 .crm-add-choice { display: flex; gap: 8px; margin: 8px; }
 .crm-add-choice input { flex: 1; }
 .crm-app .crm-add-choice button { flex: 0 0 auto; background: #5a1f2b; color: #fff; border-radius: 10px; padding: 0 14px; font-weight: 700; }
