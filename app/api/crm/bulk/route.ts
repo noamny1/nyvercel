@@ -26,7 +26,7 @@ function money(value: string | undefined) {
 export async function POST(req: Request) {
   const session = await requireSession();
   if (!session || !isSystemAdmin(session)) return NextResponse.json({ error: "forbidden" }, { status: 403 });
-  const body = await req.json().catch(() => ({})) as { ids?: unknown; board?: unknown; fields?: unknown; clone?: unknown };
+  const body = await req.json().catch(() => ({})) as { ids?: unknown; board?: unknown; fields?: unknown; clone?: unknown; remove?: unknown };
   const list = Array.isArray(body.ids) ? body.ids : [];
   const ids = [...new Set(list.map((item) => Number(item)).filter((id) => Number.isInteger(id) && id > 0))].slice(0, 300);
   if (!ids.length) return NextResponse.json({ error: "empty" }, { status: 400 });
@@ -47,6 +47,10 @@ export async function POST(req: Request) {
       })),
     });
     return NextResponse.json({ ok: true, count: rows.length });
+  }
+  if (body.remove === true) {
+    const result = await prisma.crmClient.deleteMany({ where: { id: { in: ids } } });
+    return NextResponse.json({ ok: true, count: result.count });
   }
   const board = String(body.board || "").trim().slice(0, 80);
   if (board && !(BOARDS as readonly string[]).includes(board)) return NextResponse.json({ error: "board" }, { status: 400 });

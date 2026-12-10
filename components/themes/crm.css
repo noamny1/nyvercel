@@ -171,6 +171,7 @@
 .crm-bulk b { font-size: 15px; }
 .crm-bulk button { background: #f3e6c4; color: #5a1f2b; border: 0; border-radius: 999px; padding: 8px 12px; font-weight: 800; }
 .crm-bulk button.light { background: transparent; color: #f3e6c4; border: 1px solid rgba(243, 230, 196, .55); }
+.crm-bulk button.danger { background: #9b2c2c; color: #fff; }
 .crm-bulk-panel { position: fixed; inset: 0; z-index: 12; background: rgba(28, 20, 18, .45); display: flex; align-items: flex-end; justify-content: center; }
 .crm-bulk-card { width: min(560px, 100%); max-height: 88vh; overflow: auto; background: #f7f1ea; border-radius: 18px 18px 0 0; padding: 16px 14px calc(16px + env(safe-area-inset-bottom)); }
 .crm-bulk-card h3 { margin: 0 0 6px; color: #5a1f2b; }

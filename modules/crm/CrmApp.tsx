@@ -196,6 +196,7 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
   const [companyMethod, setCompanyMethod] = useState("הכל");
   const [companyResult, setCompanyResult] = useState<{ rows: { name: string; amount: number; count: number; found: boolean }[]; total: number; method?: string } | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [confirmingBulk, setConfirmingBulk] = useState(false);
   const [note, setNote] = useState("");
   const [selected, setSelected] = useState<number[]>([]);
   const [bulkOpen, setBulkOpen] = useState(false);
@@ -882,6 +883,38 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
     }
   }
 
+  async function deleteSelected() {
+    if (!selected.length) return;
+    setBusy(true);
+    const known = [...Object.values(cache).flat(), ...(hits || [])];
+    const touched = new Set<string>([board]);
+    for (const id of selected) {
+      const row = known.find((item) => item.id === id);
+      if (row) touched.add(place(row));
+    }
+    try {
+      const response = await fetch("/api/crm/bulk", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        cache: "no-store",
+        body: JSON.stringify({ ids: selected, remove: true }),
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        setNote("המחיקה נכשלה");
+        return;
+      }
+      await Promise.all([...touched].map((name) => reloadBoard(name)).concat(reloadCounts(), refreshSearch()));
+      setSelected([]);
+      setNote(`נמחקו ${body.count || selected.length} רשומות`);
+    } catch {
+      setNote("המחיקה נכשלה");
+    } finally {
+      setConfirmingBulk(false);
+      setBusy(false);
+    }
+  }
+
   async function duplicateSelected() {
     if (!selected.length) return;
     setBusy(true);
@@ -1261,6 +1294,7 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
           <button type="button" onClick={() => setSelected(hits ? hits.map((row) => row.id) : arranged.slice(0, shown).map((row) => row.id))}>בחר מוצגים</button>
           <button type="button" onClick={() => { setBulkOpen(true); setBulkNote(""); }}>שינוי / העברה</button>
           <button type="button" disabled={busy} onClick={() => void duplicateSelected()}>{busy ? "משכפל" : "שכפול"}</button>
+          <button type="button" className="danger" disabled={busy} onClick={() => setConfirmingBulk(true)}>מחיקה</button>
           <button type="button" className="light" onClick={() => setSelected([])}>נקה</button>
         </div>
       ) : null}
@@ -1413,6 +1447,18 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
           </div>
         </div>
       )}
+      {confirmingBulk ? (
+        <div className="crm-confirm" role="dialog" aria-modal="true">
+          <div className="crm-confirm-card">
+            <strong>האם אתה בטוח שברצונך למחוק?</strong>
+            <p>{selected.length === 1 ? "רשומה אחת תימחק" : `${selected.length} רשומות יימחקו`}</p>
+            <div>
+              <button type="button" className="crm-ghost" onClick={() => setConfirmingBulk(false)} disabled={busy}>ביטול</button>
+              <button type="button" className="crm-delete" onClick={() => void deleteSelected()} disabled={busy}>{busy ? "מוחק" : "אישור"}</button>
+            </div>
+          </div>
+        </div>
+      ) : null}
       {confirmingDelete ? (
         <div className="crm-confirm" role="dialog" aria-modal="true">
           <div className="crm-confirm-card">
