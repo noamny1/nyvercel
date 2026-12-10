@@ -1008,7 +1008,7 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
                       }}
                     >
                       {value}
-                    </button>
+                    </div>
                   ))}
                 </div>
               </>
@@ -1094,10 +1094,10 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
               const where = place(row);
               const paint = placePaint(where);
               return (
-                <button key={row.id} type="button" className="crm-line active" onClick={() => open(row)}>
+                <div key={row.id} role="button" tabIndex={0} className="crm-line active" onClick={() => open(row)}>
                   <strong className="crm-name">
-                    {tick(row.id)}
                     {row.name}
+                    {tick(row.id)}
                     <small style={{ color: paint.fg, background: paint.bg }}>{`מופיע ב${placeLabel(where)}`}</small>
                   </strong>
                   <span>{city}</span>
@@ -1106,7 +1106,7 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
                   <span>{method}</span>
                   <span className="crm-pay">{pay}</span>
                   {status ? <i className="crm-pill" style={{ background: statusPaint(status).bg, color: statusPaint(status).fg }}>{status}</i> : <span />}
-                </button>
+                </div>
               );
             })}
           </div>
@@ -1166,19 +1166,19 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
         {cache[board] ? arranged.slice(0, shown).map((row) => {
           if (place(row) === HISTORY) {
             return (
-              <button key={row.id} type="button" data-row={row.id} className={dragId === row.id ? "crm-line task dragging" : "crm-line task"} {...rowDrag(row.id)} onClick={() => openRow(row)}>
-                <strong className="crm-name">{tick(row.id)}{row.name}</strong>
+              <div key={row.id} role="button" tabIndex={0} data-row={row.id} className={dragId === row.id ? "crm-line task dragging" : "crm-line task"} {...rowDrag(row.id)} onClick={() => openRow(row)}>
+                <strong className="crm-name">{row.name}{tick(row.id)}</strong>
                 <span>{row.fields["עיר"]}</span>
                 <span className="crm-note-line">{row.fields["תכולת העבודה"]}</span>
                 <span>{row.fields["נסגר על ידי"]}</span>
                 <span>{row.fields["תאריך סגירה"]}</span>
-              </button>
+              </div>
             );
           }
           if (TASKS.includes(row.board)) {
             return (
-              <button key={row.id} type="button" data-row={row.id} className={dragId === row.id ? "crm-line task dragging" : "crm-line task"} {...rowDrag(row.id)} onClick={() => openRow(row)}>
-                <strong className="crm-name">{tick(row.id)}{row.name}</strong>
+              <div key={row.id} role="button" tabIndex={0} data-row={row.id} className={dragId === row.id ? "crm-line task dragging" : "crm-line task"} {...rowDrag(row.id)} onClick={() => openRow(row)}>
+                <strong className="crm-name">{row.name}{tick(row.id)}</strong>
                 <span>{row.fields["עיר"]}</span>
                 <span className="crm-note-line">{row.fields["תכולת העבודה"]}</span>
                 <span className="crm-note-line">{row.fields["הערות"]}</span>
@@ -1186,7 +1186,7 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
                   {row.fields["תאריך פתיחה"]}
                   {row.fields["סטטוס משימה"] === "נסגרה" ? <i className="crm-pill ok">נסגרה</i> : null}
                 </span>
-              </button>
+              </div>
             );
           }
           const city = row.fields["עיר"];
@@ -1200,7 +1200,7 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
           if (standing) {
             return (
               <div key={row.id} data-row={row.id} className={dragId === row.id ? "crm-line bank dragging" : "crm-line bank"} {...rowDrag(row.id)} onClick={() => openRow(row)}>
-                <strong className="crm-name">{tick(row.id)}{row.name}</strong>
+                <strong className="crm-name">{row.name}{tick(row.id)}</strong>
                 <span className="crm-note-line">{extra}</span>
                 <span>{account}</span>
                 {payMonths.map((month) => {
@@ -1225,15 +1225,15 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
             );
           }
           return (
-            <button key={row.id} type="button" data-row={row.id} className={`${row.board === "כתובות פעילות" || row.board === "ארכיון" ? "crm-line active" : "crm-line"}${dragId === row.id ? " dragging" : ""}`} {...rowDrag(row.id)} onClick={() => openRow(row)}>
-              <strong className="crm-name">{tick(row.id)}{row.name}</strong>
+            <div key={row.id} role="button" tabIndex={0} data-row={row.id} className={`${row.board === "כתובות פעילות" || row.board === "ארכיון" ? "crm-line active" : "crm-line"}${dragId === row.id ? " dragging" : ""}`} {...rowDrag(row.id)} onClick={() => openRow(row)}>
+              <strong className="crm-name">{row.name}{tick(row.id)}</strong>
               <span>{city}</span>
               <span>{kind}</span>
               <span className="crm-note-line">{extra}</span>
               {row.board === "כתובות פעילות" || row.board === "ארכיון" ? <span>{method}</span> : null}
               <span className="crm-pay">{pay ? `₪ ${pay}` : ""}</span>
               {status ? <i className="crm-pill" style={{ background: statusPaint(status).bg, color: statusPaint(status).fg }}>{status}</i> : <span />}
-            </button>
+            </div>
           );
         }) : null}
         {cache[board] && !visible.length ? <p className="crm-empty">אין רשומות בלשונית הזו</p> : null}
@@ -1344,7 +1344,7 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
               {editing.id && TASKS.includes(draftBoard) ? (
                 <button type="button" className="crm-close-task" onClick={closeTask} disabled={busy}>
                   סגירת משימה
-                </button>
+                </div>
               ) : null}
             </div>
           ) : (
@@ -1402,7 +1402,7 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
             {editing.id && !editingTask ? (
               <button type="button" className="crm-archive" onClick={archive} disabled={busy}>
                 {editing.board === "ארכיון" ? "החזרה" : "לארכיון"}
-              </button>
+              </div>
             ) : null}
             <button type="button" className="crm-save" onClick={save} disabled={busy}>{busy ? "שומר" : "שמירה"}</button>
           </div>
@@ -1601,7 +1601,7 @@ function ChoiceField({
                 }}
               >
                 הוסף
-              </button>
+              </div>
             </span>
           ) : null}
         </span>
