@@ -1008,7 +1008,7 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
                       }}
                     >
                       {value}
-                    </div>
+                    </button>
                   ))}
                 </div>
               </>
@@ -1344,7 +1344,7 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
               {editing.id && TASKS.includes(draftBoard) ? (
                 <button type="button" className="crm-close-task" onClick={closeTask} disabled={busy}>
                   סגירת משימה
-                </div>
+                </button>
               ) : null}
             </div>
           ) : (
@@ -1402,7 +1402,7 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
             {editing.id && !editingTask ? (
               <button type="button" className="crm-archive" onClick={archive} disabled={busy}>
                 {editing.board === "ארכיון" ? "החזרה" : "לארכיון"}
-              </div>
+              </button>
             ) : null}
             <button type="button" className="crm-save" onClick={save} disabled={busy}>{busy ? "שומר" : "שמירה"}</button>
           </div>
@@ -1601,7 +1601,7 @@ function ChoiceField({
                 }}
               >
                 הוסף
-              </div>
+              </button>
             </span>
           ) : null}
         </span>
