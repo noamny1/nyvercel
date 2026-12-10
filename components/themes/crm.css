@@ -130,7 +130,9 @@
 .crm-confirm-card .crm-ghost { background: #fff; color: #5a1f2b; border: 1px solid #c9b3a4; }
 .crm-confirm-card .crm-delete { background: #9b2c2c; color: #fff; border: 0; }
 .crm-nirit { width: min(520px, 100%); max-height: min(86vh, 760px); overflow: auto; background: #fff; border-radius: 20px; padding: 18px; text-align: right; box-shadow: 0 18px 50px rgba(28, 20, 18, .28); }
-.crm-nirit strong { display: block; color: #5a1f2b; font-size: 22px; }
+.crm-nirit-modes { display: flex; gap: 8px; margin: 10px 0 12px; }
+.crm-nirit-modes button { flex: 1; border: 1px solid #c9b3a4; background: #fff; color: #5a1f2b; border-radius: 999px; padding: 8px 10px; font-weight: 800; }
+.crm-nirit-modes button.on { background: #5a1f2b; color: #f3e6c4; border-color: #5a1f2b; }
 .crm-nirit p { margin: 4px 0 12px; color: #5c534e; }
 .crm-nirit label { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; color: #5a1f2b; font-weight: 800; font-size: 13px; }
 .crm-nirit select, .crm-nirit textarea { width: 100%; box-sizing: border-box; border: 1px solid #eadfd2; border-radius: 12px; padding: 10px 12px; font: inherit; font-size: 16px; font-weight: 500; color: #1c1412; background: #fffdf9; }

@@ -187,6 +187,9 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
   const [niritText, setNiritText] = useState("");
   const [niritBusy, setNiritBusy] = useState(false);
   const [niritResult, setNiritResult] = useState<{ updated: { name: string; account: string; amount?: string }[]; already: { name: string; account: string; amount?: string }[]; pending: { name: string; account: string; amount?: string }[]; unknown: string[] } | null>(null);
+  const [niritMode, setNiritMode] = useState<"pay" | "companies">("pay");
+  const [companyText, setCompanyText] = useState("");
+  const [companyResult, setCompanyResult] = useState<{ rows: { name: string; amount: number; count: number; found: boolean }[]; total: number } | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [note, setNote] = useState("");
   const [selected, setSelected] = useState<number[]>([]);
@@ -791,6 +794,30 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
     }
   }
 
+  async function runCompanies() {
+    setNiritBusy(true);
+    setCompanyResult(null);
+    setNote("");
+    try {
+      const response = await fetch("/api/crm/nirit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        cache: "no-store",
+        body: JSON.stringify({ mode: "companies", names: companyText }),
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        setNote(body.error === "empty" ? "לא נמצאו שמות חברות" : "הבוט נכשל");
+        return;
+      }
+      setCompanyResult(body);
+    } catch {
+      setNote("הבוט נכשל");
+    } finally {
+      setNiritBusy(false);
+    }
+  }
+
   function toggleSelected(id: number) {
     setSelected((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id]);
   }
@@ -1347,6 +1374,29 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
         <div className="crm-confirm" role="dialog" aria-modal="true">
           <div className="crm-nirit">
             <strong>בוט נירית</strong>
+            <div className="crm-nirit-modes">
+              <button type="button" className={niritMode === "pay" ? "on" : ""} onClick={() => setNiritMode("pay")}>סימון שולם</button>
+              <button type="button" className={niritMode === "companies" ? "on" : ""} onClick={() => setNiritMode("companies")}>סכום חברות</button>
+            </div>
+            {niritMode === "companies" ? (
+              <>
+                <p>סכום לתשלום לפי כתובות פעילות</p>
+                <label>
+                  חברות ניהול
+                  <textarea value={companyText} placeholder="שם חברה אחד או רשימה, שורה לכל חברה" onChange={(event) => setCompanyText(event.target.value)} />
+                </label>
+                <button type="button" className="crm-close-task" onClick={runCompanies} disabled={niritBusy}>{niritBusy ? "מחשב..." : "חשב סכום"}</button>
+                {companyResult ? (
+                  <div className="crm-nirit-out">
+                    {companyResult.rows.map((row) => (
+                      <span key={row.name}>{row.found ? `${row.name} · ${row.count} כתובות · ₪ ${moneyText(row.amount)}` : `${row.name} · לא נמצאו כתובות פעילות`}</span>
+                    ))}
+                    <b>סה״כ ₪ {moneyText(companyResult.total)}</b>
+                  </div>
+                ) : null}
+              </>
+            ) : (
+              <>
             <p>סימון הוראות קבע לפי כניסות בבנק</p>
             <label>
               חודש
@@ -1371,6 +1421,9 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
                 {niritResult.pending.length ? niritResult.pending.map((row) => <span key={`p-${row.name}-${row.account}`}>{row.name}{row.amount ? ` · ${row.amount}` : ""}</span>) : <span>אין</span>}
               </div>
             ) : null}
+              </>
+            )}
+            {note ? <p>{note}</p> : null}
             <button type="button" className="crm-ghost" onClick={() => setNiritOpen(false)}>סגור</button>
           </div>
         </div>

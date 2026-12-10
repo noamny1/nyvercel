@@ -15,6 +15,7 @@ export async function POST(req: Request) {
   const session = await requireSession();
   if (!session || !isSystemAdmin(session)) return NextResponse.json({ error: "forbidden" }, { status: 403 });
   const body = await req.json().catch(() => ({}));
+  if (body.mode === "companies") return companyQuote(String(body.names || ""));
   const month = String(body.month || "").trim();
   if (!payMonthChoices(18).includes(month)) return NextResponse.json({ error: "bad month" }, { status: 400 });
   const lines = accountLines(String(body.accounts || "").slice(0, 20000));
@@ -51,4 +52,50 @@ export async function POST(req: Request) {
   }
   const unknown = lines.filter((_, index) => !used.has(index));
   return NextResponse.json({ month, updated, already, pending, unknown });
+}
+
+function companyKey(value: string) {
+  return value.replace(/["'״׳.]/g, "").replace(/\s+/g, " ").trim();
+}
+
+function monthlyAmount(fields: Record<string, string>) {
+  const number = (value: string | undefined) => {
+    const amount = Number(String(value || "").replace(/[^\d.-]/g, ""));
+    return Number.isFinite(amount) ? amount : 0;
+  };
+  return number(fields["תשלום חודשי"]) + number(fields["תשלום חודשי 2"]);
+}
+
+async function companyQuote(raw: string) {
+  const names = raw.split(/\n|,|;/).map((name) => name.trim()).filter(Boolean).slice(0, 80);
+  if (!names.length) return NextResponse.json({ error: "empty" }, { status: 400 });
+  const active = await prisma.crmClient.findMany({ where: { board: "כתובות פעילות" }, select: { fields: true } });
+  const totals = new Map<string, { amount: number; count: number }>();
+  for (const row of active) {
+    const fields = fieldsOf(row.fields);
+    if (/ניתוק|לא פעיל|בוטל|סירוב/.test(fields["סטטוס"] || "")) continue;
+    const kind = companyKey(fields["סוג לקוח"] || "");
+    if (!kind) continue;
+    const current = totals.get(kind) || { amount: 0, count: 0 };
+    current.amount += monthlyAmount(fields);
+    current.count += 1;
+    totals.set(kind, current);
+  }
+  const rows = names.map((name) => {
+    const key = companyKey(name);
+    const exact = totals.get(key);
+    let amount = exact?.amount || 0;
+    let count = exact?.count || 0;
+    if (!count && key) {
+      for (const [kind, bucket] of totals) {
+        if (kind.startsWith(`${key} `) || key.startsWith(`${kind} `)) {
+          amount += bucket.amount;
+          count += bucket.count;
+        }
+      }
+    }
+    return { name, amount: Math.round(amount * 100) / 100, count, found: count > 0 };
+  });
+  const total = Math.round(rows.reduce((sum, row) => sum + row.amount, 0) * 100) / 100;
+  return NextResponse.json({ rows, total });
 }
