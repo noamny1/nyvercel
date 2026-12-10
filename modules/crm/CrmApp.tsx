@@ -193,7 +193,8 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
   const [niritResult, setNiritResult] = useState<{ updated: { name: string; account: string; amount?: string }[]; already: { name: string; account: string; amount?: string }[]; pending: { name: string; account: string; amount?: string }[]; unknown: string[] } | null>(null);
   const [niritMode, setNiritMode] = useState<"pay" | "companies">("pay");
   const [companyText, setCompanyText] = useState("");
-  const [companyResult, setCompanyResult] = useState<{ rows: { name: string; amount: number; count: number; found: boolean }[]; total: number } | null>(null);
+  const [companyMethod, setCompanyMethod] = useState("הכל");
+  const [companyResult, setCompanyResult] = useState<{ rows: { name: string; amount: number; count: number; found: boolean }[]; total: number; method?: string } | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [note, setNote] = useState("");
   const [selected, setSelected] = useState<number[]>([]);
@@ -808,7 +809,7 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
         method: "POST",
         headers: { "Content-Type": "application/json" },
         cache: "no-store",
-        body: JSON.stringify({ mode: "companies", names: companyText }),
+        body: JSON.stringify({ mode: "companies", names: companyText, method: companyMethod }),
       });
       const body = await response.json().catch(() => ({}));
       if (!response.ok) {
@@ -1434,7 +1435,16 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
             </div>
             {niritMode === "companies" ? (
               <>
-                <p>סכום לתשלום לפי כתובות פעילות</p>
+                <p>סכום לתשלום לפי כתובות פעילות ואמצעי התשלום שנבחר</p>
+                <label>
+                  אמצעי תשלום
+                  <select value={companyMethod} onChange={(event) => setCompanyMethod(event.target.value)}>
+                    <option value="הכל">הכל</option>
+                    <option value="אשראי">אשראי</option>
+                    <option value="מסב">מס״ב</option>
+                    {(choices["אמצעי תשלום"] || []).map((method) => <option key={method} value={method}>{method}</option>)}
+                  </select>
+                </label>
                 <label>
                   חברות ניהול
                   <textarea value={companyText} placeholder="שם חברה אחד או רשימה, שורה לכל חברה" onChange={(event) => setCompanyText(event.target.value)} />
@@ -1445,7 +1455,7 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
                     {companyResult.rows.map((row) => (
                       <span key={row.name}>{row.found ? `${row.name} · ${row.count} כתובות · ₪ ${moneyText(row.amount)}` : `${row.name} · לא נמצאו כתובות פעילות`}</span>
                     ))}
-                    <b>סה״כ ₪ {moneyText(companyResult.total)}</b>
+                    <b>סה״כ {companyResult.method && companyResult.method !== "הכל" ? `${companyResult.method} · ` : ""}₪ {moneyText(companyResult.total)}</b>
                   </div>
                 ) : null}
               </>
