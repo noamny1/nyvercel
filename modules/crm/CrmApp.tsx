@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BOARD_FIELDS, BOARDS } from "@/modules/crm/boards";
 import { isPaid, PAID, payMonthChoices, recentPayMonths, UNPAID } from "@/modules/crm/pay-months";
-import { CHOICE_FIELDS, HISTORY, TASKS } from "@/modules/crm/query";
+import { CHOICE_FIELDS, CREDIT_BOARDS, HISTORY, TASKS } from "@/modules/crm/query";
 import { crmListFile } from "@/modules/crm/workbook";
 
 export type CrmRow = {
@@ -121,15 +121,19 @@ function placePaint(board: string) {
     "ארנון תשלומים": { bg: "#f8f0d8", fg: "#7a5b12" },
     "ניתוקים": { bg: "#fdecec", fg: "#b42318" },
     "ארכיון": { bg: "#eceff3", fg: "#3d4a5c" },
+    "אשראי 10 לחודש": { bg: "#e7f0ff", fg: "#1d4e89" },
+    "אשראי 16 לחודש": { bg: "#efe7ff", fg: "#5b3d8f" },
   };
   return paints[board] || { bg: "#f3eee8", fg: "#5a1f2b" };
 }
-const BILLING = ["חיוב מס\"ב 16 לחודש", "הוראות קבע וועד", "העברות בנקאיות חברות ניהול", "ארנון תשלומים"];
+const BILLING = ["חיוב מס\"ב 16 לחודש", "הוראות קבע וועד", "העברות בנקאיות חברות ניהול", "ארנון תשלומים", ...CREDIT_BOARDS];
 const BILLING_LABEL: Record<string, string> = {
   "חיוב מס\"ב 16 לחודש": "מס\"ב 16",
   "הוראות קבע וועד": "הוראות קבע",
   "העברות בנקאיות חברות ניהול": "העברות בנקאיות",
   "ארנון תשלומים": "ארנון תשלומים",
+  "אשראי 10 לחודש": "אשראי 10",
+  "אשראי 16 לחודש": "אשראי 16",
 };
 
 const ADDRESS = new Set<string>([
@@ -221,7 +225,7 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase();
     const rows = items.filter((row) => {
-      if (place(row) !== board) return false;
+      if (!CREDIT_BOARDS.includes(board) && place(row) !== board) return false;
       if (filterKey && filterPicked.length) {
         const value = (filterKey === "שם" ? row.name : row.fields[filterKey] || "").trim();
         if (!filterPicked.includes(value)) return false;
@@ -246,7 +250,7 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
     if (TASKS.includes(board)) {
       return rows.sort((a, b) => (b.fields["תאריך פתיחה"] || "").localeCompare(a.fields["תאריך פתיחה"] || ""));
     }
-    if (board === "כתובות פעילות" || board === "ארכיון") {
+    if (board === "כתובות פעילות" || board === "ארכיון" || CREDIT_BOARDS.includes(board)) {
       return rows.sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || "") || b.id - a.id);
     }
     return rows;
@@ -379,7 +383,7 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
   }
 
   function rowDrag(id: number) {
-    if (query.trim() || filterPicked.length) return {};
+    if (query.trim() || filterPicked.length || CREDIT_BOARDS.includes(board)) return {};
     return {
       onPointerDown: (event: React.PointerEvent<HTMLElement>) => pressDown(event, id),
       onContextMenu: (event: React.MouseEvent) => event.preventDefault(),
@@ -590,10 +594,10 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
     const body = await response.json().catch(() => ({}));
     const next: CrmRow = { id: editing.id || body.id, board: draftBoard, name, createdAt: editing.createdAt || new Date().toISOString(), fields: payload.fields };
     remember(next, editing.id ? editing : undefined);
-    const touched = Array.from(new Set([draftBoard, editing.board].filter((item): item is string => Boolean(item))));
+    const touched = Array.from(new Set([draftBoard, editing.board, CREDIT_BOARDS.includes(board) ? board : ""].filter((item): item is string => Boolean(item))));
     await Promise.all([...touched.map((name) => reloadBoard(name)), reloadCounts(), refreshSearch()]);
     setEditing(null);
-    if (draftBoard !== board) setBoard(draftBoard);
+    if (draftBoard !== board && !CREDIT_BOARDS.includes(board)) setBoard(draftBoard);
   }
 
   async function archive() {
@@ -1142,7 +1146,7 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
             {col("מס חשבון", "מס חשבון בנק")}
             {payMonths.map((month) => <span key={month}>{month}</span>)}
           </div>
-        ) : board === "כתובות פעילות" || board === "ארכיון" ? (
+        ) : board === "כתובות פעילות" || board === "ארכיון" || CREDIT_BOARDS.includes(board) ? (
           <div className="crm-head active">
             {col("כתובת")}
             {col("עיר")}
@@ -1225,12 +1229,12 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
             );
           }
           return (
-            <div key={row.id} role="button" tabIndex={0} data-row={row.id} className={`${row.board === "כתובות פעילות" || row.board === "ארכיון" ? "crm-line active" : "crm-line"}${dragId === row.id ? " dragging" : ""}`} {...rowDrag(row.id)} onClick={() => openRow(row)}>
+            <div key={row.id} role="button" tabIndex={0} data-row={row.id} className={`${row.board === "כתובות פעילות" || row.board === "ארכיון" || CREDIT_BOARDS.includes(board) ? "crm-line active" : "crm-line"}${dragId === row.id ? " dragging" : ""}`} {...rowDrag(row.id)} onClick={() => openRow(row)}>
               <strong className="crm-name">{row.name}{tick(row.id)}</strong>
               <span>{city}</span>
               <span>{kind}</span>
               <span className="crm-note-line">{extra}</span>
-              {row.board === "כתובות פעילות" || row.board === "ארכיון" ? <span>{method}</span> : null}
+              {row.board === "כתובות פעילות" || row.board === "ארכיון" || CREDIT_BOARDS.includes(board) ? <span>{method}</span> : null}
               <span className="crm-pay">{pay ? `₪ ${pay}` : ""}</span>
               {status ? <i className="crm-pill" style={{ background: statusPaint(status).bg, color: statusPaint(status).fg }}>{status}</i> : <span />}
             </div>

@@ -3,6 +3,9 @@ import { BOARDS } from "@/modules/crm/boards";
 
 export const TASKS = ["משימות נירית", "משימות נועם", "משימות יובל"];
 export const HISTORY = "היסטורית משימות";
+export const CREDIT_10 = "אשראי 10 לחודש";
+export const CREDIT_16 = "אשראי 16 לחודש";
+export const CREDIT_BOARDS: string[] = [CREDIT_10, CREDIT_16];
 export const CHOICE_FIELDS = ["עיר", "סטטוס", "סוג לקוח", "תימה", "אמצעי תשלום", "תשתית"];
 
 function isClosed(fields: Record<string, string>) {
@@ -70,6 +73,7 @@ async function withCurrentCompanyPay(rows: { name: string; fields: Record<string
 }
 
 async function loadBoardRows(board: string, withSort: boolean) {
+  if (CREDIT_BOARDS.includes(board)) return loadCreditRows(board, withSort);
   const rows = await prisma.crmClient.findMany({
     where: board === HISTORY ? { board: { in: [...TASKS, HISTORY] } } : { board },
     select: { id: true, name: true, board: true, createdAt: true, fields: true, ...(withSort ? { sort: true } : {}) },
@@ -92,6 +96,37 @@ async function loadBoardRows(board: string, withSort: boolean) {
   return mapped;
 }
 
+function creditBucket(method: string) {
+  if (!method.includes("אשראי")) return "";
+  if (method.includes("16")) return CREDIT_16;
+  if (method.includes("10")) return CREDIT_10;
+  return "";
+}
+
+async function loadCreditRows(board: string, withSort: boolean) {
+  const rows = withSort
+    ? await prisma.$queryRaw<{ id: number; name: string; board: string; createdAt: Date; fields: unknown; sort: number }[]>`
+        SELECT id, name, board, "createdAt", fields, sort
+        FROM "CrmClient"
+        WHERE COALESCE(fields->>'אמצעי תשלום', '') LIKE '%אשראי%'
+      `
+    : await prisma.$queryRaw<{ id: number; name: string; board: string; createdAt: Date; fields: unknown; sort?: number }[]>`
+        SELECT id, name, board, "createdAt", fields
+        FROM "CrmClient"
+        WHERE COALESCE(fields->>'אמצעי תשלום', '') LIKE '%אשראי%'
+      `;
+  return rows
+    .map((client) => ({
+      id: client.id,
+      board: client.board || "כתובות פעילות",
+      name: client.name,
+      sort: Number(client.sort) || 0,
+      createdAt: client.createdAt.toISOString(),
+      fields: fieldsOf(client.fields, client.name),
+    }))
+    .filter((row) => creditBucket(row.fields["אמצעי תשלום"] || "") === board);
+}
+
 export async function loadCounts() {
   const [grouped, taskRows] = await Promise.all([
     prisma.crmClient.groupBy({ by: ["board"], _count: { _all: true } }),
@@ -103,6 +138,17 @@ export async function loadCounts() {
     if (!isClosed(fieldsOf(row.fields, ""))) continue;
     counts[row.board] = Math.max(0, (counts[row.board] || 0) - 1);
     counts[HISTORY] += 1;
+  }
+  const credit = await prisma.$queryRaw<{ method: string | null }[]>`
+    SELECT fields->>'אמצעי תשלום' AS method
+    FROM "CrmClient"
+    WHERE COALESCE(fields->>'אמצעי תשלום', '') LIKE '%אשראי%'
+  `;
+  counts[CREDIT_10] = 0;
+  counts[CREDIT_16] = 0;
+  for (const row of credit) {
+    const bucket = creditBucket(row.method || "");
+    if (bucket) counts[bucket] += 1;
   }
   return counts;
 }
