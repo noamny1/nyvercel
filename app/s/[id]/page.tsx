@@ -511,6 +511,8 @@ export default async function ScreenView({ params }: { params: Promise<{ id: str
     xhr.send();
   }
   fillParasha();
+  window.setTimeout(fillParasha, 4000);
+  window.setTimeout(fillParasha, 15000);
   var root = document.getElementById("slide-stack");
   if (!root) return;
   var nodes = root.getElementsByClassName("slide-pane");

@@ -95,6 +95,16 @@ async function readTimes(city: string): Promise<ShabbatTimes> {
   };
 }
 
+async function readText(ref: string) {
+  const headers = { Accept: "application/json", "User-Agent": "NYMedia/1.0 (nytv.app)" };
+  const textResponse = await fetch(`https://www.sefaria.org/api/texts/${encodeURIComponent(ref)}?context=0&commentary=0`, { cache: "no-store", headers });
+  if (!textResponse.ok) return [] as string[];
+  const text = (await textResponse.json()) as { he?: unknown };
+  const verses: string[] = [];
+  versesFrom(text.he, verses);
+  return verses;
+}
+
 async function readPortion(stamp: string) {
   const headers = { Accept: "application/json", "User-Agent": "NYMedia/1.0 (nytv.app)" };
   const readingResponse = await fetch(`https://www.hebcal.com/leyning?cfg=json&i=on&date=${stamp}`, { cache: "no-store", headers });
@@ -104,21 +114,19 @@ async function readPortion(stamp: string) {
   const summary = item?.summary || "";
   const parsha = cleanParsha(item?.name?.he || "");
   if (!summary) return { parsha, verses: [] as string[] };
-  const textResponse = await fetch(`https://www.sefaria.org/api/texts/${encodeURIComponent(summary)}?context=0&commentary=0`, { cache: "no-store", headers });
-  if (!textResponse.ok) return { parsha, verses: [] as string[] };
-  const text = (await textResponse.json()) as { he?: unknown };
+  const parts = summary.split(";").map((part) => part.trim()).filter(Boolean);
   const verses: string[] = [];
-  versesFrom(text.he, verses);
+  for (const part of parts) verses.push(...await readText(part));
   return { parsha, verses };
 }
 
 const timesFor = unstable_cache(readTimes, ["shabbat-times"], { revalidate: 21600 });
-const portionFor = unstable_cache(readPortion, ["weekly-portion-v4"], { revalidate: 43200 });
+const portionFor = unstable_cache(readPortion, ["weekly-portion-v5"], { revalidate: 43200 });
 const paceFor = unstable_cache(async (stamp: string) => {
   const portion = await portionFor(stamp);
   const count = portion.verses.length || 40;
   return Math.max(180, Math.round(count * 2.2));
-}, ["parasha-pace"], { revalidate: 43200 });
+}, ["parasha-pace-v5"], { revalidate: 43200 });
 
 export async function shabbatTimes(city: string) {
   return timesFor(city.trim() || "ירושלים");
