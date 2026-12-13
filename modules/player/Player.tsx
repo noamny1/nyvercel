@@ -244,7 +244,11 @@ function SlideFace({ slide, onReady, live = true }: { slide: PlaySlide; onReady?
     if (!live) return <video className="slide-video" data-media={slide.imageUrl} muted playsInline preload="none" />;
     return <video className="slide-video" src={slide.imageUrl} autoPlay muted loop playsInline preload="auto" onCanPlay={onReady} onError={onReady} />;
   }
-  return <img className="slide-image" src={live ? slide.imageUrl : undefined} data-media={slide.imageUrl} alt="" onLoad={onReady} onError={onReady} />;
+  return (
+    <div className="slide-frame is-fit">
+      <img className="slide-image" src={live ? slide.imageUrl : undefined} data-media={slide.imageUrl} alt="" onLoad={onReady} onError={onReady} />
+    </div>
+  );
 }
 
 function preloadSlide(slide: PlaySlide | undefined) {

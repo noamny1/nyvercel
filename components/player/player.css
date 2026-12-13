@@ -207,6 +207,19 @@
 }
 .qr-box img { width: 100%; height: 100%; display: block; }
 .slide-frame .slide-image { object-fit: contain; background: #111; }
+.slide-frame.is-fit { background: #111; overflow: hidden; }
+.slide-frame.is-fit > .slide-image,
+.layout-luxury .slide-frame.is-fit > .slide-image,
+.layout-luxury720 .slide-frame.is-fit > .slide-image,
+.layout-madanes .slide-frame.is-fit > .slide-image,
+.layout-azorim .slide-frame.is-fit > .slide-image,
+.layout-floors .slide-frame.is-fit > .slide-image {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+  background: transparent;
+}
 .slide-layer > img.slide-image { object-fit: cover; object-position: center; }
 .slide-frame.is-overlay .slide-image { object-fit: cover; }
 .slide-copy {
