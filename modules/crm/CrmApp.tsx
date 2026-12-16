@@ -236,7 +236,7 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
       return `${row.name} ${Object.values(row.fields).join(" ")}`.toLowerCase().includes(needle);
     });
     if (sortBy) {
-      const numeric = sortBy === "תשלום";
+      const numeric = sortBy === "תשלום" || sortBy === "תשלום חודשי 2";
       return [...rows].sort((a, b) => {
         const value = (row: CrmRow) => sortBy === "כתובת" || sortBy === "שם" ? row.name : sortBy === "תשלום" ? (row.livePay || row.fields["תשלום חודשי"] || row.fields["סכום"] || row.fields["סכום אפריל"] || "") : (row.fields[sortBy] || "");
         const diff = numeric ? moneyNumber(value(a)) - moneyNumber(value(b)) : value(a).localeCompare(value(b), "he");
@@ -1196,7 +1196,7 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
             {col("עיר")}
             {col("סוג לקוח")}
             {col("הערות")}
-            {col("תשלום")}
+            {col(board === "חיוב מס\"ב 16 לחודש" ? "תשלום 2" : "תשלום", board === "חיוב מס\"ב 16 לחודש" ? "תשלום חודשי 2" : "תשלום")}
             {col("סטטוס")}
           </div>
         )}
@@ -1230,7 +1230,7 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
           const city = row.fields["עיר"];
           const kind = row.fields["סוג לקוח"];
           const status = row.fields["סטטוס"];
-          const pay = row.livePay || row.fields["תשלום חודשי"] || row.fields["סכום"] || row.fields["סכום אפריל"];
+          const pay = board === "חיוב מס\"ב 16 לחודש" ? (row.fields["תשלום חודשי 2"] || "") : (row.livePay || row.fields["תשלום חודשי"] || row.fields["סכום"] || row.fields["סכום אפריל"]);
           const extra = row.fields["הערות"] || row.fields["תכולת העבודה"];
           const account = row.fields["מס חשבון בנק"] || row.fields["מספר חשבון"] || "";
           const method = row.fields["אמצעי תשלום"] || "";
@@ -1277,7 +1277,12 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
         {cache[board] && !visible.length ? <p className="crm-empty">אין רשומות בלשונית הזו</p> : null}
       </div>
       )}
-      {!hits && filterPicked.length && visible.length ? (
+      {!hits && board === "חיוב מס\"ב 16 לחודש" && visible.length ? (
+        <div className="crm-hit-sum">
+          <strong>סה״כ תשלום</strong>
+          <span>₪ {moneyText(visible.reduce((sum, row) => sum + moneyNumber(row.fields["תשלום חודשי 2"]), 0))}</span>
+        </div>
+      ) : !hits && filterPicked.length && visible.length ? (
         <div className="crm-hit-sum">
           <strong>סה״כ תשלום</strong>
           <span>₪ {moneyText(visible.reduce((sum, row) => sum + moneyNumber(row.livePay || row.fields["תשלום חודשי"] || row.fields["סכום"] || row.fields["סכום אפריל"]), 0))}</span>
