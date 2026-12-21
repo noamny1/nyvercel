@@ -300,41 +300,6 @@ try {
     );
     console.log(`Imported ${rows.length} CRM rows`);
   }
-  try {
-    const promos = await prisma.$queryRawUnsafe(`
-      SELECT COALESCE(g.name, 'ללא קבוצה') AS "groupName", COUNT(DISTINCT s.id)::int AS screens
-      FROM "Slide" sl
-      JOIN "Screen" s ON s.id = sl."screenId" OR (sl."screenId" IS NULL AND s."groupId" = sl."groupId")
-      LEFT JOIN "ScreenGroup" g ON g.id = COALESCE(sl."groupId", s."groupId")
-      WHERE sl.active = true AND sl."templateId" = 'group-promo'
-      GROUP BY 1
-      ORDER BY screens DESC
-    `);
-    const own = await prisma.$queryRawUnsafe(`
-      SELECT
-        COALESCE(g.name, '') AS "groupName",
-        COALESCE(s.street, '') AS street,
-        COALESCE(s.number, '') AS number,
-        COALESCE(s.city, '') AS city,
-        string_agg(DISTINCT COALESCE(NULLIF(sl.title, ''), 'סרטון'), ' | ') AS titles,
-        COUNT(*)::int AS copies,
-        SUM(CASE WHEN sl.kind = 'youtube' THEN 1 ELSE 0 END)::int AS youtube
-      FROM "Slide" sl
-      LEFT JOIN "Screen" s ON s.id = sl."screenId"
-      LEFT JOIN "ScreenGroup" g ON g.id = COALESCE(sl."groupId", s."groupId")
-      WHERE sl.active = true
-        AND COALESCE(sl."templateId", '') <> 'group-promo'
-        AND (sl.kind = 'video' OR (sl.kind = 'youtube' AND COALESCE(sl."templateId", '') = ''))
-      GROUP BY 1, 2, 3, 4
-      ORDER BY 4, 2, 3
-    `);
-    console.log("VIDEO_LIST_START");
-    for (const row of promos) console.log(["promo", row.groupName, row.screens].join("\t"));
-    for (const row of own) console.log(["own", row.groupName, row.street, row.number, row.city, row.copies, row.youtube, row.titles].join("\t"));
-    console.log("VIDEO_LIST_END promo " + promos.length + " own " + own.length);
-  } catch (error) {
-    console.log("VIDEO_LIST_FAIL " + (error instanceof Error ? error.message : error));
-  }
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);
   process.exit(1);
