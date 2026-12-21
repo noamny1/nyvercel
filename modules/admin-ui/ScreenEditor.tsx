@@ -553,7 +553,7 @@ export function ScreenEditor({
       <section className="card slide-catalog">
         <h2>שקפים להוספה</h2>
         <p>השקפים כאן עדיין לא במסך. לחיצה עליהם מוסיפה אותם.</p>
-        <ReadyLibrary city={screen.city} screen={String(screen.code || screen.id)} allowVideo={canTheme || Boolean(screen.videoSlides)} onAdd={onSlide} />
+        <ReadyLibrary city={screen.city} screen={String(screen.code || screen.id)} allowVideo={Boolean(screen.videoSlides)} onAdd={onSlide} />
       </section>
       </>
       ) : null}
