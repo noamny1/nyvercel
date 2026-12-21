@@ -62,6 +62,7 @@ export async function updateScreen(formData: FormData) {
       faultPhone: String(formData.get("faultPhone") || "").trim().slice(0, 40),
       faultLink: String(formData.get("faultLink") || "").trim().slice(0, 300),
       faultQrUrl: String(formData.get("clearFaultQr") || "") === "1" ? "" : String(formData.get("faultQrUrl") || "").startsWith("http") ? String(formData.get("faultQrUrl") || "") : current.faultQrUrl,
+      ...(owner && formData.has("videoForm") ? { videoSlides: formData.get("videoSlides") === "1" } : {}),
     },
   });
   if (String(formData.get("applyMusic") || "") === "1") {

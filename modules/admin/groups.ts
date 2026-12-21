@@ -148,6 +148,7 @@ export async function updateGroup(formData: FormData) {
       musicUrl: String(formData.get("musicUrl") || ""),
       buildingId: Number(formData.get("buildingId")) || null,
       ...(owner && formData.has("floorPace") ? { floorPace: pace, floorCaption: caption } : {}),
+      ...(owner && formData.has("videoForm") ? { videoSlides: formData.get("videoSlides") === "1" } : {}),
     },
   });
   const mine = await prisma.screen.findMany({

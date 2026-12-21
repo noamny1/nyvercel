@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { screenWhere, groupWhere } from "@/lib/access";
-import { requireSession } from "@/lib/session";
+import { requireSession, isSystemAdmin } from "@/lib/session";
 import { touchOwner } from "@/lib/publish";
 import { defaultWeekdays } from "@/lib/ready-slides";
 
@@ -24,6 +24,13 @@ export async function POST(request: Request) {
   const owner = body.groupId ? { groupId: body.groupId } : body.screenId ? { screenId: body.screenId } : null;
   if (!owner || !body.imageUrl) {
     return NextResponse.json({ error: "חסרים פרטים" }, { status: 400 });
+  }
+  const customVideo = body.kind === "video" || (body.kind === "youtube" && !body.templateId);
+  if (customVideo && !isSystemAdmin(session)) {
+    const allowed = body.screenId
+      ? await prisma.screen.findFirst({ where: { id: body.screenId, ...(await screenWhere(session)) }, select: { videoSlides: true } })
+      : await prisma.screenGroup.findFirst({ where: { id: body.groupId, ...(await groupWhere(session)) }, select: { videoSlides: true } });
+    if (!allowed?.videoSlides) return NextResponse.json({ error: "העלאת סרטון לא פתוחה לכתובת הזו" }, { status: 403 });
   }
   const last = await prisma.slide.findFirst({
     where: owner,

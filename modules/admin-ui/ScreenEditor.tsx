@@ -62,6 +62,7 @@ export function ScreenEditor({
     musicUntil?: string;
     musicUrl?: string;
     buildingId?: number | null;
+    videoSlides?: boolean;
   };
   slides: Slide[];
   notices: Notice[];
@@ -274,6 +275,13 @@ export function ScreenEditor({
               ))}
             </select>
           </label>
+          ) : null}
+          {canTheme ? (
+            <label className="choice-apply">
+              <input type="hidden" name="videoForm" value="1" />
+              <input type="checkbox" name="videoSlides" value="1" defaultChecked={Boolean(screen.videoSlides)} />
+              לאפשר ללקוח להוסיף סרטון
+            </label>
           ) : null}
           {newsTuning ? (
             <>
@@ -545,7 +553,7 @@ export function ScreenEditor({
       <section className="card slide-catalog">
         <h2>שקפים להוספה</h2>
         <p>השקפים כאן עדיין לא במסך. לחיצה עליהם מוסיפה אותם.</p>
-        <ReadyLibrary city={screen.city} screen={String(screen.code || screen.id)} onAdd={onSlide} />
+        <ReadyLibrary city={screen.city} screen={String(screen.code || screen.id)} allowVideo={canTheme || Boolean(screen.videoSlides)} onAdd={onSlide} />
       </section>
       </>
       ) : null}

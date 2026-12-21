@@ -218,7 +218,7 @@ function ExtraFields({
   );
 }
 
-export function ReadyLibrary({ onAdd, city = "", screen = "", addLabel = "הוספה למסך" }: { onAdd: (draft: SlideDraft) => Promise<void>; city?: string; screen?: string; addLabel?: string }) {
+export function ReadyLibrary({ onAdd, city = "", screen = "", addLabel = "הוספה למסך", allowVideo = false }: { onAdd: (draft: SlideDraft) => Promise<void>; city?: string; screen?: string; addLabel?: string; allowVideo?: boolean }) {
   const [preview, setPreview] = useState<(typeof FIXED_VIDEOS)[number] | null>(null);
   const [previewLine, setPreviewLine] = useState("");
   const [open, setOpen] = useState<ReadySlide | null>(null);
@@ -407,15 +407,19 @@ export function ReadyLibrary({ onAdd, city = "", screen = "", addLabel = "הוס
             <KindMark />
           </span>
         </button>
+        {allowVideo ? (
         <button type="button" className="ready-card add-card" onClick={() => { setOpen(null); setExtra(freshExtra({ seconds: 15 })); setMode("video"); setError(""); setVideoFile(null); }}>
           <span className="slide-label">העלאת סרטון</span>
         </button>
+        ) : null}
+        {allowVideo ? (
         <button type="button" className="ready-card add-card" onClick={() => { setOpen(null); setExtra(freshExtra({ seconds: 30 })); setMode("youtube"); setError(""); }}>
           <span className="slide-label">סרטון יוטיוב חדש</span>
           <span className="thumb add-thumb">
             <KindMark video />
           </span>
         </button>
+        ) : null}
         <button type="button" className="ready-card add-card" onClick={() => { setOpen(null); setPest(false); setPreview(null); setMode(""); setQrOpen(true); setQrToken(""); setExtra(freshExtra({ seconds: 20, full: true })); setError(""); }}>
           <span className="slide-label">ברקוד לקובץ</span>
           <span className="thumb add-thumb">
