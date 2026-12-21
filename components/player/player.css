@@ -89,6 +89,7 @@
   background: #111;
 }
 .slide-pane.is-off { display: none; }
+.slide-pane.is-off.is-keep { display: block; visibility: hidden; pointer-events: none; }
 .slide-layer { background: #111; }
 .slide-layer.is-under { z-index: 1; }
 .slide-layer.is-front { z-index: 2; }

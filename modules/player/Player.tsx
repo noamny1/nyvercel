@@ -154,23 +154,36 @@ function SilentClip({ src, live, onReady }: { src: string; live: boolean; onRead
   useEffect(() => {
     const node = ref.current;
     if (!node) return;
-    const hush = () => {
+    node.muted = true;
+    node.defaultMuted = true;
+    node.volume = 0;
+    if (!live) {
+      node.pause();
+      return;
+    }
+    const start = () => {
       node.muted = true;
-      node.defaultMuted = true;
-      node.volume = 0;
+      try { node.currentTime = 0; } catch { /* the file is still opening */ }
+      void node.play().catch(() => undefined);
     };
-    hush();
-    node.addEventListener("play", hush);
-    node.addEventListener("volumechange", hush);
-    node.addEventListener("loadedmetadata", hush);
-    return () => {
-      node.removeEventListener("play", hush);
-      node.removeEventListener("volumechange", hush);
-      node.removeEventListener("loadedmetadata", hush);
-    };
-  }, [src]);
-  if (!live) return <video className="slide-video" data-media={src} data-silent="1" muted playsInline preload="none" />;
-  return <video ref={ref} className="slide-video" src={src} data-silent="1" autoPlay muted loop playsInline preload="auto" onCanPlay={onReady} onError={onReady} />;
+    if (node.readyState >= 2) start();
+    else node.addEventListener("canplay", start, { once: true });
+    return () => node.removeEventListener("canplay", start);
+  }, [live, src]);
+  return (
+    <video
+      ref={ref}
+      className="slide-video"
+      src={src}
+      data-silent="1"
+      muted
+      playsInline
+      loop
+      preload="auto"
+      onCanPlay={live ? onReady : undefined}
+      onError={live ? onReady : undefined}
+    />
+  );
 }
 
 function SlideFace({ slide, onReady, live = true }: { slide: PlaySlide; onReady?: () => void; live?: boolean }) {
@@ -342,11 +355,15 @@ export function Player({ slides }: { slides: PlaySlide[] }) {
   if (!deck.length) return <div className="empty">אין שקפים</div>;
   return (
     <div className="slide-stack" id="slide-stack">
-      {deck.map((slide, item) => (
-        <div key={`${slide.templateId || slide.kind || "slide"}-${item}`} className={item === index ? "slide-pane" : "slide-pane is-off"} data-sec={Math.max(3, Number(slide.duration) || 8)}>
-          <SlideFace slide={slide} live={item === index || item === hold} />
+      {deck.map((slide, item) => {
+        const keep = slide.templateId === "group-promo" && isVideoFile(slide.imageUrl);
+        const shown = item === index;
+        return (
+        <div key={`${slide.templateId || slide.kind || "slide"}-${item}`} className={shown ? "slide-pane" : `slide-pane is-off${keep ? " is-keep" : ""}`} data-sec={Math.max(3, Number(slide.duration) || 8)}>
+          <SlideFace slide={slide} live={shown || item === hold} />
         </div>
-      ))}
+        );
+      })}
     </div>
   );
 }
