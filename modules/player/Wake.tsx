@@ -20,9 +20,6 @@ function start() {
     audio.muted = false;
     void audio.play().catch(() => undefined);
   }
-  document.querySelectorAll("video").forEach((node) => {
-    void (node as HTMLVideoElement).play().catch(() => undefined);
-  });
 }
 
 export function Wake() {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { ParashaSlide } from "@/modules/player/ParashaSlide";
 import { ShabbatTimesSlide } from "@/modules/player/ShabbatTimesSlide";
@@ -8,6 +8,7 @@ import { KnowledgeSlide } from "@/modules/player/KnowledgeSlide";
 import { CharacterVideo, PestVideo, QrSlide } from "@/modules/player/SpecialSlides";
 import { isDeckId } from "@/modules/slides/decks";
 import { landscapeOfDay } from "@/lib/landscapes";
+import { scheduleKey, slideIsOn } from "@/lib/schedule";
 
 export type PlaySlide = {
   imageUrl: string;
@@ -25,6 +26,9 @@ export type PlaySlide = {
   day?: string;
   from?: string;
   token?: string;
+  weekdays?: string;
+  startsOn?: string;
+  endsOn?: string;
 };
 
 function youtubeId(url: string) {
@@ -270,7 +274,24 @@ function preloadSlide(slide: PlaySlide | undefined) {
 export function Player({ slides }: { slides: PlaySlide[] }) {
   const [index, setIndex] = useState(0);
   const [hold, setHold] = useState<number | null>(null);
-  const current = slides[index];
+  const [day, setDay] = useState(() => scheduleKey());
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      const next = scheduleKey();
+      setDay((value) => (value === next ? value : next));
+    }, 30000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const deck = useMemo(() => slides.filter((slide) => slideIsOn({
+    active: true,
+    weekdays: slide.weekdays ?? "01234",
+    startsOn: slide.startsOn || null,
+    endsOn: slide.endsOn || null,
+  })), [slides, day]);
+  useEffect(() => {
+    setIndex((value) => (deck.length > 0 && value >= deck.length ? 0 : value));
+  }, [deck.length]);
+  const current = deck[index];
   const seconds = Math.max(3, Number(current?.duration) || 8);
 
   useEffect(() => {
@@ -293,27 +314,32 @@ export function Player({ slides }: { slides: PlaySlide[] }) {
       });
     }
     const music = document.getElementById("lobby-music") as HTMLAudioElement | null;
-    if (music && music.getAttribute("data-music") !== "0" && music.paused) {
+    const resume = () => {
+      if (!music || music.getAttribute("data-music") === "0" || !music.paused) return;
       music.muted = false;
       void music.play().catch(() => undefined);
-    }
+    };
+    resume();
+    const later = window.setTimeout(resume, 700);
+    return () => window.clearTimeout(later);
   }, [index]);
 
   useEffect(() => {
-    if (slides.length < 2) return;
+    if (deck.length < 2) return;
     const timer = window.setTimeout(() => {
       setHold(index);
-      setIndex((value) => (value + 1) % slides.length);
+      setIndex((value) => (value + 1) % deck.length);
     }, seconds * 1000);
     return () => window.clearTimeout(timer);
-  }, [index, seconds, slides.length]);
+  }, [index, seconds, deck.length]);
 
   useEffect(() => {
-    const next = slides[(index + 1) % slides.length];
+    if (!deck.length) return;
+    const next = deck[(index + 1) % deck.length];
     const weak = window.innerWidth <= 1280 && window.innerHeight <= 760;
     if (weak && next && (isVideoFile(next.imageUrl) || isVideoFile(next.detail || ""))) return;
     preloadSlide(next);
-  }, [index, slides]);
+  }, [index, deck]);
 
   useEffect(() => {
     if (hold == null) return;
@@ -321,10 +347,10 @@ export function Player({ slides }: { slides: PlaySlide[] }) {
     return () => window.clearTimeout(timer);
   }, [hold, index]);
 
-  if (!slides.length) return <div className="empty">אין שקפים</div>;
+  if (!deck.length) return <div className="empty">אין שקפים</div>;
   return (
     <div className="slide-stack" id="slide-stack">
-      {slides.map((slide, item) => (
+      {deck.map((slide, item) => (
         <div key={`${slide.templateId || slide.kind || "slide"}-${item}`} className={item === index ? "slide-pane" : "slide-pane is-off"} data-sec={Math.max(3, Number(slide.duration) || 8)}>
           <SlideFace slide={slide} live={item === index || item === hold} />
         </div>

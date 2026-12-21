@@ -53,36 +53,20 @@ export function Music({ playlist, url, start, days = "0,1,2,3,4", from = "07:00"
     };
     kick();
     let last = -1;
-    let frozen = 0;
     const watch = window.setInterval(() => {
       const node = audioRef.current;
       if (!node || !onRef.current) {
         if (node && !node.paused) node.pause();
-        frozen = 0;
         return;
       }
-      if (node.paused || node.ended) {
+      if (node.ended) return;
+      if (node.paused) {
         kick();
-        frozen += 1;
-      } else if (Math.abs(node.currentTime - last) < 0.25) {
-        frozen += 1;
-      } else {
-        frozen = 0;
-        fails.current = 0;
+        return;
       }
+      if (Math.abs(node.currentTime - last) < 0.25) kick();
+      else fails.current = 0;
       last = node.currentTime;
-      if (frozen < 8) return;
-      frozen = 0;
-      if (!tracks.length) {
-        kick();
-        return;
-      }
-      fails.current += 1;
-      const wait = fails.current > tracks.length ? 20000 : 400;
-      window.setTimeout(() => {
-        setIndex((value) => (value + 1) % tracks.length);
-      }, wait);
-      if (fails.current > tracks.length) fails.current = 0;
     }, 4000);
     const onShow = () => {
       if (document.visibilityState === "visible") kick();
@@ -120,7 +104,13 @@ export function Music({ playlist, url, start, days = "0,1,2,3,4", from = "07:00"
           if (tracks.length) setIndex((value) => (value + 1) % tracks.length);
         }}
         onError={() => {
-          if (tracks.length) setIndex((value) => (value + 1) % tracks.length);
+          if (!tracks.length) return;
+          const wait = fails.current > tracks.length ? 20000 : 800;
+          fails.current += 1;
+          window.setTimeout(() => {
+            setIndex((value) => (value + 1) % tracks.length);
+            if (fails.current > tracks.length) fails.current = 0;
+          }, wait);
         }}
       />
       {track && on ? <p className="music-credit">{track.title} · Kevin MacLeod (incompetech.com) · CC BY 4.0</p> : null}

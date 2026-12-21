@@ -102,6 +102,7 @@ export default async function ScreenView({ params }: { params: Promise<{ id: str
   const city = placeCity(screen);
   const pool = screen.slides.length > 0 ? screen.slides : source.slides;
   const visible = pool.filter((slide) => slideIsOn(slide));
+  const queued = pool.filter((slide) => slide.active !== false);
   const notices = screen.notices.length > 0 ? screen.notices : source.notices;
   const picked = (source.theme === "azorim" || isFloorsTheme(source.theme)) && (!screen.theme || screen.theme === "modern") ? source.theme : (screen.theme || source.theme || "modern");
   const chosen = picked === "fault-card" || picked === "fault-night" ? "luxury" : picked;
@@ -126,7 +127,7 @@ export default async function ScreenView({ params }: { params: Promise<{ id: str
       ? Math.min(20, sourceCount * 3)
       : (screen.newsCount || 8);
 
-  const needsParasha = visible.some((slide) => slide.templateId === "weekly-parasha");
+  const needsParasha = queued.some((slide) => slide.templateId === "weekly-parasha");
   const [weather, shabbat, headlines, rates, silenced, takeover, portion] = await Promise.all([
     weatherFor([city, screen.name, source.name].filter(Boolean).join(" ")).catch(() => null),
     shabbatTimes(city).catch(() => null),
@@ -180,7 +181,7 @@ export default async function ScreenView({ params }: { params: Promise<{ id: str
             <Directory floors={floors} />
           </div>
         ) : (
-          <Player slides={visible.map((slide) => {
+          <Player slides={queued.map((slide) => {
             const official = FIXED_VIDEOS.find((item) => item.id === slide.templateId)
               ?? FIXED_VIDEOS.find((item) => slide.imageUrl.split("?")[0] === item.url.split("?")[0]);
             const character = Boolean(official?.url.startsWith("/safety/"));
@@ -218,6 +219,9 @@ export default async function ScreenView({ params }: { params: Promise<{ id: str
             day,
             from,
             token,
+            weekdays: slide.weekdays || "01234",
+            startsOn: slide.startsOn || "",
+            endsOn: slide.endsOn || "",
             };
           })} />
         )}
@@ -488,6 +492,18 @@ export default async function ScreenView({ params }: { params: Promise<{ id: str
     beat();
     window.setInterval(beat, 5 * 60 * 1000);
   }
+  var openedDay = "";
+  try {
+    openedDay = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  } catch (err) {}
+  window.setInterval(function () {
+    if (document.documentElement.getAttribute("data-player") === "live") return;
+    var nextDay = "";
+    try {
+      nextDay = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+    } catch (err) { return; }
+    if (openedDay && nextDay && nextDay !== openedDay) location.replace(location.pathname + "?d=" + nextDay);
+  }, 60000);
   function fillParasha() {
     var box = document.querySelector(".parasha-body p");
     if (!box) return;
@@ -537,6 +553,7 @@ export default async function ScreenView({ params }: { params: Promise<{ id: str
       try { video.play(); } catch (err) {}
     }
     resumeMusic();
+    window.setTimeout(resumeMusic, 700);
     var pictures = node.getElementsByTagName("img");
     for (i = 0; i < pictures.length; i++) {
       var picture = pictures[i];

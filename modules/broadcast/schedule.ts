@@ -38,6 +38,11 @@ export function slideIsOn(
   return true;
 }
 
+export function scheduleKey(now = new Date()) {
+  const { day, ymd } = jerusalem(now);
+  return `${ymd}:${day}`;
+}
+
 export function slideStatus(
   slide: { active?: boolean; weekdays?: string | null; startsOn?: string | null; endsOn?: string | null },
   now = new Date(),
