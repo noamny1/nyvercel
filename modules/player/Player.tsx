@@ -257,15 +257,7 @@ function SlideFace({ slide, onReady, live = true }: { slide: PlaySlide; onReady?
 
 function preloadSlide(slide: PlaySlide | undefined) {
   if (!slide) return;
-  const file = isVideoFile(slide.imageUrl) ? slide.imageUrl : isVideoFile(slide.detail || "") ? slide.detail || "" : "";
-  if (file) {
-    const video = document.createElement("video");
-    video.preload = "auto";
-    video.muted = true;
-    video.src = file;
-    video.load();
-    return;
-  }
+  if (isVideoFile(slide.imageUrl) || isVideoFile(slide.detail || "")) return;
   if (!slide.imageUrl || slide.imageUrl.includes(".pdf") || slide.kind === "youtube") return;
   const image = new Image();
   image.src = slide.imageUrl;

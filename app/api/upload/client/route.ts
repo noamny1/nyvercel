@@ -15,6 +15,7 @@ export async function POST(request: Request) {
       allowedContentTypes: ["video/mp4", "video/webm", "video/quicktime"],
       maximumSizeInBytes: 200 * 1024 * 1024,
       addRandomSuffix: true,
+      cacheControlMaxAge: 60 * 60 * 24 * 365,
     }),
     onUploadCompleted: async () => {},
   });

@@ -213,7 +213,7 @@ export default async function ScreenView({ params }: { params: Promise<{ id: str
             candles: parasha || times ? shabbat?.candles || "" : "",
             havdalah: parasha || times ? shabbat?.havdalah || "" : "",
             city: parasha || times ? shabbat?.city || city : "",
-            verses: parasha ? portion?.verses || [] : [],
+            verses: [],
             still: parasha && flow === "static",
             full,
             day,

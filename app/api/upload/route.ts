@@ -29,6 +29,7 @@ export async function POST(request: Request) {
   const blob = await put(`uploads/${Date.now()}-${file.name}`, file, {
     access: "public",
     contentType: file.type,
+    cacheControlMaxAge: 60 * 60 * 24 * 365,
   });
   return NextResponse.json({ url: blob.url });
 }

@@ -50,6 +50,18 @@ const nextConfig: NextConfig = {
         source: "/logos/cleaners/:file(.*\\.mp4)",
         headers: [{ key: "Content-Disposition", value: "attachment" }],
       },
+      {
+        source: "/safety/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
+      {
+        source: "/slides/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
+      {
+        source: "/ready-slides/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
     ];
   },
 };

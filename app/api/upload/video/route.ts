@@ -14,6 +14,7 @@ export async function POST(request: Request) {
       onBeforeGenerateToken: async () => ({
         allowedContentTypes: ["video/mp4", "video/webm", "video/quicktime"],
         maximumSizeInBytes: 15 * 1024 * 1024,
+        cacheControlMaxAge: 60 * 60 * 24 * 365,
       }),
       onUploadCompleted: async () => {},
     });
