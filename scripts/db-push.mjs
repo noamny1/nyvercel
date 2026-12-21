@@ -308,31 +308,27 @@ try {
         COALESCE(s.street, '') AS street,
         COALESCE(s.number, '') AS number,
         COALESCE(s.city, '') AS city,
-        COALESCE(sl.title, '') AS title,
-        COALESCE(sl."templateId", '') AS "templateId",
-        CASE
-          WHEN sl.kind = 'video' OR sl."imageUrl" ILIKE '%blob.vercel-storage.com%' THEN 'upload'
-          ELSE 'youtube'
-        END AS source,
-        COUNT(*)::int AS copies
+        string_agg(DISTINCT COALESCE(NULLIF(sl.title, ''), NULLIF(sl."templateId", ''), 'סרטון'), ' | ') AS titles,
+        COUNT(*)::int AS copies,
+        SUM(CASE WHEN sl.kind = 'youtube' AND COALESCE(sl."templateId", '') = '' THEN 1 ELSE 0 END)::int AS youtube,
+        SUM(CASE WHEN sl.kind = 'video' OR sl."templateId" = 'group-promo' OR sl."imageUrl" ~* '\\.(mp4|webm|mov)(\\?|$)' THEN 1 ELSE 0 END)::int AS files
       FROM "Slide" sl
       LEFT JOIN "Screen" s ON s.id = sl."screenId"
       LEFT JOIN "ScreenGroup" g ON g.id = COALESCE(sl."groupId", s."groupId")
       WHERE sl.active = true
-        AND COALESCE(sl."templateId", '') NOT LIKE 'fixed-%'
-        AND COALESCE(sl."templateId", '') <> 'veahavta'
         AND (
-          sl.kind IN ('video', 'youtube')
-          OR sl."imageUrl" ~* '\\.(mp4|webm|mov)(\\?|$)'
-          OR sl."imageUrl" ILIKE '%blob.vercel-storage.com%'
+          sl.kind = 'video'
+          OR sl."templateId" = 'group-promo'
+          OR (sl.kind = 'youtube' AND COALESCE(sl."templateId", '') = '')
         )
-      GROUP BY 1, 2, 3, 4, 5, 6, 7, 8
-      ORDER BY 8, 2, 5, 3
+      GROUP BY 1, 2, 3, 4, 5
+      ORDER BY 5, 3, 4
     `);
-    const lines = videos.map((row) => [row.source, row.scope, row.groupName, row.street, row.number, row.city, row.title, row.templateId, row.copies].join("\t"));
     console.log("VIDEO_LIST_START");
-    for (const line of lines) console.log(line);
-    console.log("VIDEO_LIST_END " + lines.length);
+    for (const row of videos) {
+      console.log([row.scope, row.groupName, row.street, row.number, row.city, row.copies, row.files, row.youtube, row.titles].join("\t"));
+    }
+    console.log("VIDEO_LIST_END " + videos.length);
   } catch (error) {
     console.log("VIDEO_LIST_FAIL " + (error instanceof Error ? error.message : error));
   }
