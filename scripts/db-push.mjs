@@ -300,6 +300,60 @@ try {
     );
     console.log(`Imported ${rows.length} CRM rows`);
   }
+  try {
+    const videos = await prisma.$queryRawUnsafe(`
+      SELECT * FROM (
+        SELECT
+          s.id AS "screenId",
+          COALESCE(s.code, 0) AS code,
+          COALESCE(s.street, '') AS street,
+          COALESCE(s.number, '') AS number,
+          COALESCE(s.city, '') AS city,
+          COALESCE(g.name, '') AS "groupName",
+          sl.kind,
+          COALESCE(sl.title, '') AS title,
+          COALESCE(sl."templateId", '') AS "templateId",
+          CASE
+            WHEN sl.kind = 'video' OR sl."imageUrl" ILIKE '%blob.vercel-storage.com%' THEN 'upload'
+            WHEN COALESCE(sl."templateId", '') <> '' THEN 'library'
+            ELSE 'youtube'
+          END AS source
+        FROM "Slide" sl
+        JOIN "Screen" s ON s.id = sl."screenId"
+        LEFT JOIN "ScreenGroup" g ON g.id = s."groupId"
+        WHERE sl.active = true
+          AND (sl.kind IN ('video', 'youtube') OR sl."imageUrl" ~* '\\.(mp4|webm|mov)(\\?|$)')
+        UNION ALL
+        SELECT
+          s.id,
+          COALESCE(s.code, 0),
+          COALESCE(s.street, ''),
+          COALESCE(s.number, ''),
+          COALESCE(s.city, ''),
+          COALESCE(g.name, ''),
+          sl.kind,
+          COALESCE(sl.title, ''),
+          COALESCE(sl."templateId", ''),
+          CASE
+            WHEN sl.kind = 'video' OR sl."imageUrl" ILIKE '%blob.vercel-storage.com%' THEN 'upload'
+            WHEN COALESCE(sl."templateId", '') <> '' THEN 'library'
+            ELSE 'youtube'
+          END
+        FROM "Slide" sl
+        JOIN "Screen" s ON s."groupId" = sl."groupId"
+        JOIN "ScreenGroup" g ON g.id = sl."groupId"
+        WHERE sl."screenId" IS NULL
+          AND sl.active = true
+          AND (sl.kind IN ('video', 'youtube') OR sl."imageUrl" ~* '\\.(mp4|webm|mov)(\\?|$)')
+      ) rows
+    `);
+    const lines = videos.map((row) => [row.screenId, row.code, row.street, row.number, row.city, row.groupName, row.source, row.title, row.templateId].join("\t"));
+    console.log("VIDEO_LIST_START");
+    console.log(lines.join("\n"));
+    console.log("VIDEO_LIST_END " + lines.length);
+  } catch (error) {
+    console.log("VIDEO_LIST_FAIL " + (error instanceof Error ? error.message : error));
+  }
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);
   process.exit(1);
