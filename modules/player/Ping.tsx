@@ -13,7 +13,12 @@ export function Ping({ code, revision }: { code: number; revision: number }) {
       try {
         const response = await fetch(`/api/ping?code=${code}&beat=1`, { method: "POST", cache: "no-store" });
         if (!response.ok) return;
-        const data = (await response.json()) as { r?: number };
+        const data = (await response.json()) as { r?: number; d?: string };
+        const opened = document.querySelector("main.stage")?.getAttribute("data-day") || "";
+        if (data.d && opened && data.d !== opened) {
+          location.reload();
+          return;
+        }
         if (data.r != null && String(data.r) !== String(current)) {
           current = data.r;
           const next = `${location.pathname}?v=${data.r}`;

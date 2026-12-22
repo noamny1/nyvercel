@@ -30,7 +30,7 @@ import { musicSilenced, screenTakeover } from "@/lib/flags";
 import { screenToken } from "@/modules/player/stamp";
 import { FIXED_VIDEOS, clientSetsDuration, fillLine } from "@/lib/ready-slides";
 import { landscapeOfDay } from "@/lib/landscapes";
-import { newsTickerOn, slideIsOn } from "@/lib/schedule";
+import { newsTickerOn, scheduleKey, slideIsOn } from "@/lib/schedule";
 import { CITIES } from "@/lib/cities";
 import { shabbatTimes, weeklyPortion } from "@/lib/shabbat";
 import { isThemeId, isFaultTheme } from "@/lib/themes";
@@ -102,7 +102,6 @@ export default async function ScreenView({ params }: { params: Promise<{ id: str
   const city = placeCity(screen);
   const pool = screen.slides.length > 0 ? screen.slides : source.slides;
   const visible = pool.filter((slide) => slideIsOn(slide));
-  const queued = pool.filter((slide) => slide.active !== false);
   const notices = screen.notices.length > 0 ? screen.notices : source.notices;
   const picked = (source.theme === "azorim" || isFloorsTheme(source.theme)) && (!screen.theme || screen.theme === "modern") ? source.theme : (screen.theme || source.theme || "modern");
   const chosen = picked === "fault-card" || picked === "fault-night" ? "luxury" : picked;
@@ -127,7 +126,7 @@ export default async function ScreenView({ params }: { params: Promise<{ id: str
       ? Math.min(20, sourceCount * 3)
       : (screen.newsCount || 8);
 
-  const needsParasha = queued.some((slide) => slide.templateId === "weekly-parasha");
+  const needsParasha = visible.some((slide) => slide.templateId === "weekly-parasha");
   const [weather, shabbat, headlines, rates, silenced, takeover, portion] = await Promise.all([
     weatherFor([city, screen.name, source.name].filter(Boolean).join(" ")).catch(() => null),
     shabbatTimes(city).catch(() => null),
@@ -168,7 +167,7 @@ export default async function ScreenView({ params }: { params: Promise<{ id: str
 
   return (
     <>
-    <FitStage width={floorsOn ? 1280 : wide ? 1280 : 1366} height={floorsOn ? 720 : wide ? 720 : 768} fill={floorsOn || wide ? 1 : 0.97} code={screen.code || screen.id} revision={screenToken(screen.revision)} className={`stage theme-${theme}${luxury ? ` layout-luxury ${heebo.className}` : ""}${light ? " layout-lux-light" : ""}${fault ? ` layout-luxury ${theme} ${heebo.className}` : ""}${wide ? " layout-luxury720" : ""}${modern ? " layout-modern" : ""}${azorim ? ` layout-azorim ${heebo.className}` : ""}${floorsOn ? ` layout-floors look-${theme} ${heebo.className}` : ""}${madanes ? ` layout-madanes ${heebo.className}` : ""}${cinematic ? ` layout-${theme} ${heebo.className}` : ""}${tickerOn && !luxury && !modern && !cinematic && !fault && !azorim && !floorsOn ? "" : " no-ticker"}`}>
+    <FitStage width={floorsOn ? 1280 : wide ? 1280 : 1366} height={floorsOn ? 720 : wide ? 720 : 768} fill={floorsOn || wide ? 1 : 0.97} code={screen.code || screen.id} revision={screenToken(screen.revision)} day={scheduleKey().split(":")[0]} className={`stage theme-${theme}${luxury ? ` layout-luxury ${heebo.className}` : ""}${light ? " layout-lux-light" : ""}${fault ? ` layout-luxury ${theme} ${heebo.className}` : ""}${wide ? " layout-luxury720" : ""}${modern ? " layout-modern" : ""}${azorim ? ` layout-azorim ${heebo.className}` : ""}${floorsOn ? ` layout-floors look-${theme} ${heebo.className}` : ""}${madanes ? ` layout-madanes ${heebo.className}` : ""}${cinematic ? ` layout-${theme} ${heebo.className}` : ""}${tickerOn && !luxury && !modern && !cinematic && !fault && !azorim && !floorsOn ? "" : " no-ticker"}`}>
       <Music playlist={silenced ? "off" : screen.musicPlaylist || ""} url={silenced ? "" : screen.group?.musicUrl || ""} start={screen.id} days={screen.musicDays} from={screen.musicFrom} until={screen.musicUntil} />
       <NewsGate mode={newsMode} />
       <Wake />
@@ -181,7 +180,7 @@ export default async function ScreenView({ params }: { params: Promise<{ id: str
             <Directory floors={floors} />
           </div>
         ) : (
-          <Player slides={queued.map((slide) => {
+          <Player slides={visible.map((slide) => {
             const official = FIXED_VIDEOS.find((item) => item.id === slide.templateId)
               ?? FIXED_VIDEOS.find((item) => slide.imageUrl.split("?")[0] === item.url.split("?")[0]);
             const character = Boolean(official?.url.startsWith("/safety/"));
@@ -480,6 +479,11 @@ export default async function ScreenView({ params }: { params: Promise<{ id: str
           if (xhr.readyState !== 4 || xhr.status < 200 || xhr.status >= 300) return;
           try {
             var data = JSON.parse(xhr.responseText);
+            var opened = stage.getAttribute("data-day") || "";
+            if (data && data.d && opened && String(data.d) !== opened) {
+              location.replace(location.pathname + "?d=" + data.d);
+              return;
+            }
             if (data && data.r && String(data.r) !== String(revision)) {
               revision = String(data.r);
               location.replace(location.pathname + "?v=" + data.r);
@@ -497,7 +501,6 @@ export default async function ScreenView({ params }: { params: Promise<{ id: str
     openedDay = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
   } catch (err) {}
   window.setInterval(function () {
-    if (document.documentElement.getAttribute("data-player") === "live") return;
     var nextDay = "";
     try {
       nextDay = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());

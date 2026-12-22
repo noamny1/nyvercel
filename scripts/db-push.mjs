@@ -268,6 +268,19 @@ const statements = [
       INSERT INTO "SchemaNote" ("id") VALUES ('slide-weekdays-v1');
     END IF;
   END $$`,
+  `DO $$ BEGIN
+    IF NOT EXISTS (SELECT 1 FROM "SchemaNote" WHERE "id" = 'parasha-fri-sat-v1') THEN
+      UPDATE "Slide" SET "weekdays" = '56'
+      WHERE "templateId" = 'weekly-parasha' AND "weekdays" ~ '[0-4]';
+      UPDATE "Screen" AS screen SET revision = revision + 1
+      WHERE EXISTS (
+        SELECT 1 FROM "Slide" slide
+        WHERE slide."templateId" = 'weekly-parasha'
+          AND (slide."screenId" = screen.id OR (slide."groupId" IS NOT NULL AND slide."groupId" = screen."groupId"))
+      );
+      INSERT INTO "SchemaNote" ("id") VALUES ('parasha-fri-sat-v1');
+    END IF;
+  END $$`,
 ];
 
 try {

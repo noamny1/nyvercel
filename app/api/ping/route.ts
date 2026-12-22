@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { screenToken } from "@/modules/player/stamp";
+import { scheduleKey } from "@/lib/schedule";
 
 export const dynamic = "force-dynamic";
 
@@ -64,7 +65,7 @@ async function beat(request: Request) {
     }
     const desk = await prisma.remoteDesk.findUnique({ where: { screenId: screen.id }, select: { wakeUntil: true } }).catch(() => null);
     const wake = !!desk?.wakeUntil && desk.wakeUntil.getTime() > Date.now();
-    return NextResponse.json({ status: "success", r: screenToken(screen.revision), wake }, {
+    return NextResponse.json({ status: "success", r: screenToken(screen.revision), wake, d: scheduleKey().split(":")[0] }, {
       headers: { "Cache-Control": "no-store" },
     });
   }

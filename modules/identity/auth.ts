@@ -1,6 +1,6 @@
 import type { NextAuthOptions } from "next-auth";
 import type { JWT } from "next-auth/jwt";
-import { encode as defaultEncode } from "next-auth/jwt";
+import { decode as defaultDecode, encode as defaultEncode } from "next-auth/jwt";
 import Credentials from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/modules/data/prisma";
@@ -87,6 +87,13 @@ export const authOptions: NextAuthOptions = {
     async encode(params) {
       const remember = Boolean((params.token as JWT & { remember?: boolean } | undefined)?.remember);
       return defaultEncode({ ...params, maxAge: remember ? REMEMBER_AGE : VISIT_AGE });
+    },
+    async decode(params) {
+      try {
+        return await defaultDecode(params);
+      } catch {
+        return null;
+      }
     },
   },
 };
