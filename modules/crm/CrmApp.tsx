@@ -68,6 +68,7 @@ function statusPaint(value: string) {
     "בטיפול נועם": { bg: "#818cf8", fg: "#312e81" },
     "חיוב חד פעמי": { bg: "#f59e0b", fg: "#78350f" },
     "לשלוח לנופר לניתוק": { bg: "#fb923c", fg: "#7c2d12" },
+    "נשלח לשרה לניתוק": { bg: "#db2777", fg: "#fff1f2" },
     "סירוב אשראי": { bg: "#f87171", fg: "#7f1d1d" },
     "החזר מסב": { bg: "#dc2626", fg: "#fff" },
     "החזר מס\"ב": { bg: "#dc2626", fg: "#fff" },
@@ -220,6 +221,7 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
     const map: Record<string, string[]> = {};
     for (const key of CHOICE_FIELDS) {
       const values = new Set<string>([...(choiceBase[key] || []), ...(addedChoices[key] || [])]);
+      if (key === "סטטוס") values.add("נשלח לשרה לניתוק");
       map[key] = Array.from(values).filter((value) => key !== "עיר" || isCity(value)).sort((a, b) => a.localeCompare(b, "he"));
     }
     return map;
