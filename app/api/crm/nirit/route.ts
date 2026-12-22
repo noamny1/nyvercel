@@ -16,6 +16,7 @@ export async function POST(req: Request) {
   if (!session || !isSystemAdmin(session)) return NextResponse.json({ error: "forbidden" }, { status: 403 });
   const body = await req.json().catch(() => ({}));
   if (body.mode === "companies") return companyQuote(String(body.names || ""), String(body.method || ""));
+  if (body.mode === "users") return userLookup(String(body.users || ""));
   const month = String(body.month || "").trim();
   if (!payMonthChoices(18).includes(month)) return NextResponse.json({ error: "bad month" }, { status: 400 });
   const lines = accountLines(String(body.accounts || "").slice(0, 20000));
@@ -109,4 +110,47 @@ async function companyQuote(raw: string, methodFilter = "") {
   const total = Math.round(rows.reduce((sum, row) => sum + row.amount, 0) * 100) / 100;
   const method = methodFilter.trim() || "הכל";
   return NextResponse.json({ rows, total, method });
+}
+
+function userKey(value: string) {
+  return value.trim().toLowerCase().replace(/\s+/g, " ");
+}
+
+async function userLookup(raw: string) {
+  const lines = raw
+    .split(/[\n,;|\t]+/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .slice(0, 500);
+  if (!lines.length) return NextResponse.json({ error: "empty" }, { status: 400 });
+  const rows = await prisma.crmClient.findMany({
+    select: { name: true, board: true, fields: true, loginUser: true },
+  });
+  const index = new Map<string, { name: string; board: string }[]>();
+  const add = (user: string, place: { name: string; board: string }) => {
+    const key = userKey(user);
+    if (key.length < 2) return;
+    const list = index.get(key) || [];
+    if (!list.some((item) => item.name === place.name && item.board === place.board)) list.push(place);
+    index.set(key, list);
+  };
+  for (const row of rows) {
+    const fields = fieldsOf(row.fields);
+    const place = { name: row.name, board: row.board || "ללא לשונית" };
+    for (const value of [fields.User || "", row.loginUser || ""]) {
+      value.split(/[\n,;|]+/).forEach((part) => add(part, place));
+    }
+  }
+  const seen = new Set<string>();
+  const found: { user: string; places: { name: string; board: string }[] }[] = [];
+  const missing: string[] = [];
+  for (const line of lines) {
+    const key = userKey(line);
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    const places = index.get(key);
+    if (places?.length) found.push({ user: line, places });
+    else missing.push(line);
+  }
+  return NextResponse.json({ found, missing });
 }

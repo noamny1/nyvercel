@@ -191,10 +191,12 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
   const [niritText, setNiritText] = useState("");
   const [niritBusy, setNiritBusy] = useState(false);
   const [niritResult, setNiritResult] = useState<{ updated: { name: string; account: string; amount?: string }[]; already: { name: string; account: string; amount?: string }[]; pending: { name: string; account: string; amount?: string }[]; unknown: string[] } | null>(null);
-  const [niritMode, setNiritMode] = useState<"pay" | "companies">("pay");
+  const [niritMode, setNiritMode] = useState<"pay" | "companies" | "users">("pay");
   const [companyText, setCompanyText] = useState("");
   const [companyMethod, setCompanyMethod] = useState("הכל");
   const [companyResult, setCompanyResult] = useState<{ rows: { name: string; amount: number; count: number; found: boolean }[]; total: number; method?: string } | null>(null);
+  const [userText, setUserText] = useState("");
+  const [userResult, setUserResult] = useState<{ found: { user: string; places: { name: string; board: string }[] }[]; missing: string[] } | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [confirmingBulk, setConfirmingBulk] = useState(false);
   const [note, setNote] = useState("");
@@ -818,6 +820,30 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
         return;
       }
       setCompanyResult(body);
+    } catch {
+      setNote("הבוט נכשל");
+    } finally {
+      setNiritBusy(false);
+    }
+  }
+
+  async function runUsers() {
+    setNiritBusy(true);
+    setUserResult(null);
+    setNote("");
+    try {
+      const response = await fetch("/api/crm/nirit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        cache: "no-store",
+        body: JSON.stringify({ mode: "users", users: userText }),
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        setNote(body.error === "empty" ? "לא נמצאו משתמשים ברשימה" : "הבוט נכשל");
+        return;
+      }
+      setUserResult(body);
     } catch {
       setNote("הבוט נכשל");
     } finally {
@@ -1483,8 +1509,28 @@ export function CrmApp({ rows, counts: initialCounts, choiceValues }: { rows: Cr
             <div className="crm-nirit-modes">
               <button type="button" className={niritMode === "pay" ? "on" : ""} onClick={() => setNiritMode("pay")}>סימון שולם</button>
               <button type="button" className={niritMode === "companies" ? "on" : ""} onClick={() => setNiritMode("companies")}>סכום חברות</button>
+              <button type="button" className={niritMode === "users" ? "on" : ""} onClick={() => setNiritMode("users")}>בדיקת User</button>
             </div>
-            {niritMode === "companies" ? (
+            {niritMode === "users" ? (
+              <>
+                <p>השוואה של רשימת User מול כל ה־CRM. מי שלא קיים אפשר לנתק.</p>
+                <label>
+                  רשימת User
+                  <textarea value={userText} placeholder="User אחד בשורה" onChange={(event) => setUserText(event.target.value)} />
+                </label>
+                <button type="button" className="crm-close-task" onClick={runUsers} disabled={niritBusy}>{niritBusy ? "בודק..." : "בדוק משתמשים"}</button>
+                {userResult ? (
+                  <div className="crm-nirit-out">
+                    <b>קיימים ב־CRM ({userResult.found.length})</b>
+                    {userResult.found.length ? userResult.found.map((row) => (
+                      <span key={`f-${row.user}`}>{row.user}{row.places.map((place) => ` · ${place.name} (${place.board})`).join("")}</span>
+                    )) : <span>אין</span>}
+                    <b>לא קיימים, אפשר לנתק ({userResult.missing.length})</b>
+                    {userResult.missing.length ? userResult.missing.map((user) => <span key={`m-${user}`}>{user}</span>) : <span>אין</span>}
+                  </div>
+                ) : null}
+              </>
+            ) : niritMode === "companies" ? (
               <>
                 <p>סכום לתשלום לפי כתובות פעילות ואמצעי התשלום שנבחר</p>
                 <label>
