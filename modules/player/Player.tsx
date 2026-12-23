@@ -353,6 +353,11 @@ export function Player({ slides }: { slides: PlaySlide[] }) {
   }, [hold, index]);
 
   if (!deck.length) return <div className="empty">אין שקפים</div>;
+  function step(dir: number) {
+    if (deck.length < 2) return;
+    setHold(index);
+    setIndex((value) => (value + dir + deck.length) % deck.length);
+  }
   return (
     <div className="slide-stack" id="slide-stack">
       {deck.map((slide, item) => {
@@ -364,6 +369,12 @@ export function Player({ slides }: { slides: PlaySlide[] }) {
         </div>
         );
       })}
+      {deck.length > 1 ? (
+        <>
+          <button type="button" className="slide-nav is-prev" aria-label="שקף קודם" onClick={() => step(-1)}>‹</button>
+          <button type="button" className="slide-nav is-next" aria-label="שקף הבא" onClick={() => step(1)}>›</button>
+        </>
+      ) : null}
     </div>
   );
 }

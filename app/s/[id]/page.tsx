@@ -586,13 +586,25 @@ export default async function ScreenView({ params }: { params: Promise<{ id: str
     }
   }
   function tick() {
-    window.setTimeout(function () {
+    window.clearTimeout(tick.timer);
+    tick.timer = window.setTimeout(function () {
       if (document.documentElement.getAttribute("data-player") === "live") return;
       index = (index + 1) % nodes.length;
       show(index);
       tick();
     }, seconds(nodes[index]) * 1000);
   }
+  tick.timer = 0;
+  function manual(step) {
+    if (document.documentElement.getAttribute("data-player") === "live") return;
+    index = (index + step + nodes.length) % nodes.length;
+    show(index);
+    tick();
+  }
+  var prev = root.querySelector(".slide-nav.is-prev");
+  var next = root.querySelector(".slide-nav.is-next");
+  if (prev) prev.addEventListener("click", function (event) { event.preventDefault(); manual(-1); });
+  if (next) next.addEventListener("click", function (event) { event.preventDefault(); manual(1); });
   tick();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
