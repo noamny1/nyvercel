@@ -129,6 +129,7 @@ model Heartbeat {
   screen   Screen    @relation(fields: [screenId], references: [id], onDelete: Cascade)
   at       DateTime  @default(now())
   musicAt  DateTime?
+  musicState String   @default("")
 
   @@index([at])
 }

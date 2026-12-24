@@ -319,6 +319,12 @@ export function Player({ slides }: { slides: PlaySlide[] }) {
       });
     }
     const music = document.getElementById("lobby-music") as HTMLAudioElement | null;
+    const video = Boolean(current && (current.kind === "youtube" || isVideoFile(current.imageUrl) || isVideoFile(current.detail || "")));
+    document.documentElement.setAttribute("data-music-hold", video ? "1" : "0");
+    if (video) {
+      if (music && !music.paused) music.pause();
+      return;
+    }
     const resume = () => {
       if (!music || music.getAttribute("data-music") === "0" || !music.paused) return;
       music.muted = false;

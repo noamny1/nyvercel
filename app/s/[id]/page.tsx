@@ -472,7 +472,8 @@ export default async function ScreenView({ params }: { params: Promise<{ id: str
     var beat = function () {
       try {
         var node = document.getElementById("lobby-music");
-        var heard = node && node.getAttribute("data-music") !== "0" && !node.paused && !node.ended && node.currentTime > 0 ? "1" : "0";
+        var mode = node ? node.getAttribute("data-music") : "0";
+        var heard = mode === "2" ? "2" : mode === "1" ? "1" : "0";
         var xhr = new XMLHttpRequest();
         xhr.open("GET", "/api/ping?code=" + encodeURIComponent(code) + "&beat=1&music=" + heard, true);
         xhr.onreadystatechange = function () {

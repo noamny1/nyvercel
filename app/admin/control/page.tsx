@@ -115,7 +115,11 @@ export default async function ControlPage({ searchParams }: { searchParams: Prom
           const nyk = nykStamp > 0 && (now - nykStamp < 16 * 60 * 1000 || (state === "online" && nykStamp >= keeper2Stamp));
           const keeper2 = !nyk && (!!screen.remoteDesk?.keeper2At && now - screen.remoteDesk.keeper2At.getTime() < 75000
             || !!screen.remoteDesk?.k2Beat && now - screen.remoteDesk.k2Beat.getTime() < 16 * 60 * 1000);
-          const musicOn = !!screen.heartbeat?.musicAt && now - screen.heartbeat.musicAt.getTime() <= 8 * 60 * 1000;
+          const fresh = !!screen.heartbeat?.musicAt && now - screen.heartbeat.musicAt.getTime() <= 8 * 60 * 1000;
+          const musicState = screen.heartbeat?.musicState || "";
+          const musicTone = musicState === "off" ? "off" : musicState === "stuck" || (musicState === "play" && !fresh) ? "stuck" : fresh || musicState === "play" ? "on" : "stuck";
+          const musicLabel = musicTone === "on" ? "מוזיקה" : musicTone === "off" ? "שקט לפי שעות" : "מוזיקה תקועה";
+          const musicColor = musicTone === "on" ? "#1faa4a" : musicTone === "off" ? "#8d8d8d" : "#e0922a";
           return (
           <div key={screen.id} className={state}>
             <span>
@@ -125,16 +129,16 @@ export default async function ControlPage({ searchParams }: { searchParams: Prom
             <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
               <i
                 className="dot"
-                title={musicOn ? "המוזיקה מתנגנת עכשיו" : "המוזיקה לא מתנגנת"}
+                title={musicLabel}
                 style={{
                   width: 14,
                   height: 14,
                   margin: 0,
-                  background: musicOn ? "#1faa4a" : "#e0922a",
-                  boxShadow: `0 0 8px ${musicOn ? "#1faa4a" : "#e0922a"}`,
+                  background: musicColor,
+                  boxShadow: `0 0 8px ${musicColor}`,
                 }}
               />
-              {musicOn ? "מוזיקה" : "בלי מוזיקה"}
+              {musicLabel}
               {" · "}
               <i
                 className="dot"

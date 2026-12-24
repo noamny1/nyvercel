@@ -8,9 +8,10 @@ export const dynamic = "force-dynamic";
 let musicColumn: Promise<void> | null = null;
 
 function ensureMusicColumn() {
-  musicColumn ??= prisma.$executeRaw`
-    ALTER TABLE "Heartbeat" ADD COLUMN IF NOT EXISTS "musicAt" TIMESTAMP(3)
-  `.then(() => undefined).catch(() => {
+  musicColumn ??= Promise.all([
+    prisma.$executeRaw`ALTER TABLE "Heartbeat" ADD COLUMN IF NOT EXISTS "musicAt" TIMESTAMP(3)`,
+    prisma.$executeRaw`ALTER TABLE "Heartbeat" ADD COLUMN IF NOT EXISTS "musicState" TEXT NOT NULL DEFAULT ''`,
+  ]).then(() => undefined).catch(() => {
     musicColumn = null;
   });
   return musicColumn;
@@ -27,11 +28,12 @@ async function beat(request: Request) {
     const at = new Date();
     await ensureMusicColumn();
     const music = params.get("music");
-    const musicAt = music === "1" ? at : music === "0" ? null : undefined;
+    const musicAt = music === "1" ? at : undefined;
+    const musicState = music === "1" ? "play" : music === "2" ? "stuck" : music === "0" ? "off" : undefined;
     await prisma.heartbeat.upsert({
       where: { screenId: screen.id },
-      update: musicAt === undefined ? { at } : { at, musicAt },
-      create: { screenId: screen.id, at, musicAt: music === "1" ? at : null },
+      update: musicState ? { at, ...(musicAt ? { musicAt } : {}), musicState } : { at },
+      create: { screenId: screen.id, at, musicAt: music === "1" ? at : null, musicState: musicState || "" },
     });
     if (params.get("nyk") === "1") {
       await prisma.remoteDesk.upsert({

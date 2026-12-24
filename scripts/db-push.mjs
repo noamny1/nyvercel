@@ -33,6 +33,7 @@ const statements = [
   END $$`,
   `CREATE INDEX IF NOT EXISTS "Heartbeat_at_idx" ON "Heartbeat"("at")`,
   `ALTER TABLE "Heartbeat" ADD COLUMN IF NOT EXISTS "musicAt" TIMESTAMP(3)`,
+  `ALTER TABLE "Heartbeat" ADD COLUMN IF NOT EXISTS "musicState" TEXT NOT NULL DEFAULT ''`,
   `ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "totpSecret" TEXT NOT NULL DEFAULT ''`,
   `ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "totpPending" TEXT NOT NULL DEFAULT ''`,
   `ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "passwordCopy" TEXT NOT NULL DEFAULT ''`,

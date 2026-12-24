@@ -17,14 +17,30 @@ function mix(list: Track[], seed: number) {
   return copy;
 }
 
+function reload(node: HTMLAudioElement) {
+  const keep = node.currentSrc || node.src;
+  node.pause();
+  node.removeAttribute("src");
+  node.load();
+  if (!keep) return;
+  node.src = keep;
+  node.load();
+}
+
 export function Music({ playlist, url, start, days = "0,1,2,3,4", from = "07:00", until = "22:30" }: { playlist: string; url: string; start: number; days?: string; from?: string; until?: string }) {
   const tracks = useMemo(() => mix(tracksFor(playlist), start || 1), [playlist, start]);
   const [index, setIndex] = useState(0);
   const [on, setOn] = useState(() => musicOnNow(days || "0,1,2,3,4", from || "07:00", until || "22:30"));
+  const [hold, setHold] = useState(false);
+  const [health, setHealth] = useState<"play" | "stuck">("play");
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const onRef = useRef(on);
+  const holdRef = useRef(hold);
   const fails = useRef(0);
+  const tracksRef = useRef(tracks.length);
   onRef.current = on;
+  holdRef.current = hold;
+  tracksRef.current = tracks.length;
   const track = tracks[index];
   const src = track?.url || (!tracks.length && url && playlist !== "off" ? url : "");
 
@@ -36,6 +52,13 @@ export function Music({ playlist, url, start, days = "0,1,2,3,4", from = "07:00"
   }, [days, from, until]);
 
   useEffect(() => {
+    const look = () => setHold(document.documentElement.getAttribute("data-music-hold") === "1");
+    look();
+    const timer = window.setInterval(look, 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
     setIndex(0);
     fails.current = 0;
   }, [playlist, start]);
@@ -43,30 +66,67 @@ export function Music({ playlist, url, start, days = "0,1,2,3,4", from = "07:00"
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;
+    const live = () => onRef.current && !holdRef.current;
     const kick = () => {
-      if (!onRef.current || !audioRef.current) return;
       const node = audioRef.current;
+      if (!node || !live()) return;
       node.muted = false;
       node.volume = 1;
       const attempt = node.play();
       if (attempt) attempt.catch(() => undefined);
     };
-    kick();
-    let last = -1;
-    const watch = window.setInterval(() => {
-      const node = audioRef.current;
-      if (!node || !onRef.current) {
-        if (node && !node.paused) node.pause();
+    const skip = () => {
+      fails.current += 1;
+      if (!tracksRef.current) {
+        const node = audioRef.current;
+        if (node) {
+          reload(node);
+          kick();
+        }
         return;
       }
-      if (node.ended) return;
+      setIndex((value) => (value + 1) % tracksRef.current);
+    };
+    if (!live()) {
+      audio.pause();
+      audio.muted = true;
+    } else {
+      audio.muted = false;
+      kick();
+    }
+    let last = audio.currentTime;
+    let stuck = 0;
+    const watch = window.setInterval(() => {
+      const node = audioRef.current;
+      if (!node) return;
+      if (!live()) {
+        if (!node.paused) node.pause();
+        node.muted = true;
+        stuck = 0;
+        setHealth("play");
+        return;
+      }
+      node.muted = false;
       if (node.paused) {
         kick();
         return;
       }
-      if (Math.abs(node.currentTime - last) < 0.25) kick();
-      else fails.current = 0;
+      const moved = Math.abs(node.currentTime - last) >= 0.35;
       last = node.currentTime;
+      if (moved) {
+        stuck = 0;
+        fails.current = 0;
+        setHealth("play");
+        return;
+      }
+      stuck += 1;
+      if (stuck >= 3) {
+        stuck = 0;
+        setHealth("stuck");
+        skip();
+        return;
+      }
+      kick();
     }, 4000);
     const onShow = () => {
       if (document.visibilityState === "visible") kick();
@@ -76,19 +136,10 @@ export function Music({ playlist, url, start, days = "0,1,2,3,4", from = "07:00"
       window.clearInterval(watch);
       document.removeEventListener("visibilitychange", onShow);
     };
-  }, [src, tracks.length]);
+  }, [src, on, hold]);
 
-  useEffect(() => {
-    const audio = audioRef.current;
-    if (!audio) return;
-    if (!on) audio.pause();
-    else {
-      audio.muted = false;
-      void audio.play().catch(() => undefined);
-    }
-  }, [on]);
-
-  if (!src || !on) return null;
+  if (!src) return null;
+  const mode = !on ? "0" : health === "stuck" ? "2" : "1";
 
   return (
     <>
@@ -96,24 +147,26 @@ export function Music({ playlist, url, start, days = "0,1,2,3,4", from = "07:00"
         ref={audioRef}
         id="lobby-music"
         src={src}
-        autoPlay
-        preload="auto"
-        data-music={on ? "1" : "0"}
+        autoPlay={on && !hold}
+        preload="none"
+        data-music={mode}
         onEnded={() => {
           fails.current = 0;
+          setHealth("play");
           if (tracks.length) setIndex((value) => (value + 1) % tracks.length);
         }}
         onError={() => {
           if (!tracks.length) return;
           const wait = fails.current > tracks.length ? 20000 : 800;
           fails.current += 1;
+          setHealth("stuck");
           window.setTimeout(() => {
             setIndex((value) => (value + 1) % tracks.length);
             if (fails.current > tracks.length) fails.current = 0;
           }, wait);
         }}
       />
-      {track && on ? <p className="music-credit">{track.title} · Kevin MacLeod (incompetech.com) · CC BY 4.0</p> : null}
+      {track && on && !hold ? <p className="music-credit">{track.title} · Kevin MacLeod (incompetech.com) · CC BY 4.0</p> : null}
     </>
   );
 }
