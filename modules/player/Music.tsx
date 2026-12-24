@@ -28,7 +28,12 @@ function reload(node: HTMLAudioElement) {
 }
 
 export function Music({ playlist, url, start, days = "0,1,2,3,4", from = "07:00", until = "22:30" }: { playlist: string; url: string; start: number; days?: string; from?: string; until?: string }) {
-  const tracks = useMemo(() => mix(tracksFor(playlist), start || 1), [playlist, start]);
+  const safeUrl = /incompetech\.com|freepd\.com/i.test(url || "") ? "" : url || "";
+  const tracks = useMemo(() => {
+    const listed = tracksFor(playlist);
+    const base = listed.length ? listed : playlist !== "off" && !safeUrl && url ? tracksFor("lounge") : [];
+    return mix(base, start || 1);
+  }, [playlist, start, safeUrl, url]);
   const [index, setIndex] = useState(0);
   const [on, setOn] = useState(() => musicOnNow(days || "0,1,2,3,4", from || "07:00", until || "22:30"));
   const [hold, setHold] = useState(false);
@@ -42,7 +47,7 @@ export function Music({ playlist, url, start, days = "0,1,2,3,4", from = "07:00"
   holdRef.current = hold;
   tracksRef.current = tracks.length;
   const track = tracks[index];
-  const src = track?.url || (!tracks.length && url && playlist !== "off" ? url : "");
+  const src = track?.url || (!tracks.length && safeUrl && playlist !== "off" ? safeUrl : "");
 
   useEffect(() => {
     const tick = () => setOn(musicOnNow(days || "0,1,2,3,4", from || "07:00", until || "22:30"));
@@ -166,7 +171,7 @@ export function Music({ playlist, url, start, days = "0,1,2,3,4", from = "07:00"
           }, wait);
         }}
       />
-      {track && on && !hold ? <p className="music-credit">{track.title} · Kevin MacLeod (incompetech.com) · CC BY 4.0</p> : null}
+      {track && on && !hold ? <p className="music-credit">{track.title}</p> : null}
     </>
   );
 }
