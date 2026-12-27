@@ -14,6 +14,7 @@ export function GroupTools({
   clients,
   saveLogo,
   savePromo,
+  clearPromo,
   saveUser,
   removeUser,
 }: {
@@ -24,6 +25,7 @@ export function GroupTools({
   clients: Client[];
   saveLogo: (formData: FormData) => void;
   savePromo: (formData: FormData) => void;
+  clearPromo: (formData: FormData) => void;
   saveUser: (formData: FormData) => void;
   removeUser: (formData: FormData) => void;
 }) {
@@ -152,6 +154,17 @@ export function GroupTools({
           />
         </label>
       </form>
+      {promoUrl ? (
+        <form
+          action={clearPromo}
+          onSubmit={(event) => {
+            if (!window.confirm("למחוק את סרטון התדמית מכל המסכים בקבוצה?")) event.preventDefault();
+          }}
+        >
+          <input type="hidden" name="id" value={groupId} />
+          <button className="light" type="submit">מחיקת סרטון</button>
+        </form>
+      ) : null}
       <span className="group-members">
         {members.length ? members.map((member) => (
           <form action={removeUser} key={member.id}>

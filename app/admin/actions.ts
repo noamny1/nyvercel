@@ -50,7 +50,7 @@ export async function deleteUpdate(formData: FormData) {
   return deleteUpdateImpl(formData);
 }
 
-import { createGroup as createGroupImpl, setGroupLogo as setGroupLogoImpl, syncGroupLogos as syncGroupLogosImpl, setGroupPromo as setGroupPromoImpl, setGroupUser as setGroupUserImpl, removeGroupUser as removeGroupUserImpl, renameGroup as renameGroupImpl, deleteGroup as deleteGroupImpl, updateGroup as updateGroupImpl, setGroupService as setGroupServiceImpl, addAddress as addAddressImpl, deleteAddress as deleteAddressImpl, moveAddress as moveAddressImpl, addGroupNotice as addGroupNoticeImpl, toggleGroupNotice as toggleGroupNoticeImpl, deleteGroupNotice as deleteGroupNoticeImpl, updateGroupNotice as updateGroupNoticeImpl, reorderGroupScreens as reorderGroupScreensImpl } from "@/modules/admin/groups";
+import { createGroup as createGroupImpl, setGroupLogo as setGroupLogoImpl, syncGroupLogos as syncGroupLogosImpl, setGroupPromo as setGroupPromoImpl, clearGroupPromo as clearGroupPromoImpl, setGroupUser as setGroupUserImpl, removeGroupUser as removeGroupUserImpl, renameGroup as renameGroupImpl, deleteGroup as deleteGroupImpl, updateGroup as updateGroupImpl, setGroupService as setGroupServiceImpl, addAddress as addAddressImpl, deleteAddress as deleteAddressImpl, moveAddress as moveAddressImpl, addGroupNotice as addGroupNoticeImpl, toggleGroupNotice as toggleGroupNoticeImpl, deleteGroupNotice as deleteGroupNoticeImpl, updateGroupNotice as updateGroupNoticeImpl, reorderGroupScreens as reorderGroupScreensImpl } from "@/modules/admin/groups";
 
 export async function createGroup(formData: FormData) {
   return createGroupImpl(formData);
@@ -66,6 +66,10 @@ export async function syncGroupLogos(groups: { id: number; logoUrl: string }[]) 
 
 export async function setGroupPromo(formData: FormData) {
   return setGroupPromoImpl(formData);
+}
+
+export async function clearGroupPromo(formData: FormData) {
+  return clearGroupPromoImpl(formData);
 }
 
 export async function setGroupUser(formData: FormData) {

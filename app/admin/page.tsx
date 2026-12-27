@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { groupWhere } from "@/lib/access";
 import { isSystemAdmin, requireSession } from "@/lib/session";
 import { GroupTools } from "@/components/admin/GroupTools";
-import { createGroup, deleteGroup, removeGroupUser, setGroupLogo, setGroupPromo, setGroupUser, syncGroupLogos } from "./actions";
+import { createGroup, deleteGroup, removeGroupUser, setGroupLogo, setGroupPromo, clearGroupPromo, setGroupUser, syncGroupLogos } from "./actions";
 import { AdminNav } from "@/components/admin/AdminNav";
 
 export const dynamic = "force-dynamic";
@@ -99,6 +99,7 @@ export default async function AdminHome() {
                     clients={clients}
                     saveLogo={setGroupLogo}
                     savePromo={setGroupPromo}
+                    clearPromo={clearGroupPromo}
                     saveUser={setGroupUser}
                     removeUser={removeGroupUser}
                   />

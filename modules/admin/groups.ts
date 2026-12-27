@@ -70,6 +70,40 @@ export async function setGroupPromo(formData: FormData) {
   await spreadGroupPromo(id, url, duration);
   redirect("/admin");
 }
+export async function clearGroupPromo(formData: FormData) {
+  await ownerGate();
+  const id = Number(formData.get("id"));
+  if (!id) redirect("/admin");
+  const group = await prisma.screenGroup.findUnique({ where: { id }, select: { promoUrl: true } });
+  if (!group) redirect("/admin");
+  const url = group.promoUrl || "";
+  const screens = await prisma.screen.findMany({ where: { groupId: id }, select: { id: true } });
+  const ids = screens.map((screen) => screen.id);
+  await prisma.slide.deleteMany({
+    where: {
+      OR: [
+        { groupId: id, templateId: "group-promo" },
+        ...(ids.length ? [{ screenId: { in: ids }, templateId: "group-promo" }] : []),
+        ...(url ? [{ groupId: id, imageUrl: url }] : []),
+        ...(ids.length && url ? [{ screenId: { in: ids }, imageUrl: url }] : []),
+      ],
+    },
+  });
+  await prisma.screenGroup.update({ where: { id }, data: { promoUrl: "" } });
+  await touchGroup(id);
+  if (url.includes(".blob.vercel-storage.com/")) {
+    const [slides, groups, links] = await Promise.all([
+      prisma.slide.count({ where: { OR: [{ imageUrl: url }, { meta: { contains: url } }] } }),
+      prisma.screenGroup.count({ where: { OR: [{ promoUrl: url }, { logoUrl: url }, { musicUrl: url }] } }),
+      prisma.fileLink.count({ where: { url } }).catch(() => 1),
+    ]);
+    if (!slides && !groups && !links) {
+      const { del } = await import("@vercel/blob");
+      await del(url).catch(() => undefined);
+    }
+  }
+  redirect("/admin");
+}
 export async function setGroupUser(formData: FormData) {
   await ownerGate();
   const id = Number(formData.get("id"));
