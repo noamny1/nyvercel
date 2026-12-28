@@ -149,6 +149,49 @@ function YoutubeSlide({ url, fallback }: { url: string; fallback?: string }) {
   );
 }
 
+function useOnce(on: boolean) {
+  const [seen, setSeen] = useState(on);
+  useEffect(() => {
+    if (on) setSeen(true);
+  }, [on]);
+  return seen || on;
+}
+
+function PinnedVideo({ src, live, onReady }: { src: string; live: boolean; onReady?: () => void }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    const node = ref.current;
+    if (!node) return;
+    node.muted = true;
+    node.defaultMuted = true;
+    if (!live) {
+      node.pause();
+      return;
+    }
+    const start = () => {
+      node.muted = true;
+      try { node.currentTime = 0; } catch { /* the file is still opening */ }
+      void node.play().catch(() => undefined);
+    };
+    if (node.readyState >= 2) start();
+    else node.addEventListener("canplay", start, { once: true });
+    return () => node.removeEventListener("canplay", start);
+  }, [live]);
+  return (
+    <video
+      ref={ref}
+      className="slide-video"
+      src={src}
+      muted
+      playsInline
+      loop
+      preload="auto"
+      onCanPlay={live ? onReady : undefined}
+      onError={live ? onReady : undefined}
+    />
+  );
+}
+
 function SilentClip({ src, live, onReady }: { src: string; live: boolean; onReady?: () => void }) {
   const ref = useRef<HTMLVideoElement>(null);
   useEffect(() => {
@@ -186,7 +229,9 @@ function SilentClip({ src, live, onReady }: { src: string; live: boolean; onRead
   );
 }
 
-function SlideFace({ slide, onReady, live = true }: { slide: PlaySlide; onReady?: () => void; live?: boolean }) {
+function SlideFace({ slide, onReady, live = true, warm = false }: { slide: PlaySlide; onReady?: () => void; live?: boolean; warm?: boolean }) {
+  const heavy = isVideoFile(slide.imageUrl) || slide.kind === "youtube" || (slide.imageUrl || "").toLowerCase().includes(".pdf");
+  const keep = useOnce(live || (warm && !heavy));
   const soon = () => onReady?.();
   useEffect(() => {
     const media = slide.kind === "image" || slide.kind === "template" || isVideoFile(slide.imageUrl) || slide.kind === "youtube";
@@ -197,14 +242,15 @@ function SlideFace({ slide, onReady, live = true }: { slide: PlaySlide; onReady?
 
   if (slide.kind === "youtube") {
     const file = isVideoFile(slide.imageUrl) ? slide.imageUrl : isVideoFile(slide.detail || "") ? slide.detail : "";
-    if (file && !live) return <video className="slide-video" data-media={file} poster={file.replace(/\.mp4(\?|$)/i, ".jpg$1")} muted playsInline preload="none" />;
+    const poster = file ? file.replace(/\.mp4(\?|$)/i, ".jpg$1") : "";
+    if (file && !keep) return <video className="slide-video" data-media={file} poster={poster} muted playsInline preload="none" />;
     if (file && (slide.templateId === "fixed-pest" || /\/safety\/pest\./.test(file))) {
-      return <PestVideo src={file} poster={file.replace(/\.mp4(\?|$)/i, ".jpg$1")} title={slide.title} detail={slide.detail} day={slide.day} from={slide.from} onReady={onReady} />;
+      return <PestVideo src={file} poster={poster} title={slide.title} detail={slide.detail} day={slide.day} from={slide.from} onReady={onReady} live={live} />;
     }
     if (file && (slide.templateId?.startsWith("fixed-") || file.includes("/safety/"))) {
-      return <CharacterVideo src={file} poster={file.replace(/\.mp4(\?|$)/i, ".jpg$1")} title={slide.title} detail={slide.detail} onReady={onReady} />;
+      return <CharacterVideo src={file} poster={poster} title={slide.title} detail={slide.detail} onReady={onReady} live={live} />;
     }
-    if (file) return <video className="slide-video" src={file} autoPlay muted loop playsInline preload="auto" onCanPlay={onReady} onError={onReady} />;
+    if (file) return <PinnedVideo src={file} live={live} onReady={onReady} />;
     if (!live) {
       const clip = youtubeId(slide.imageUrl);
       const embed = clip ? `https://www.youtube.com/embed/${clip}?autoplay=1&mute=1&playsinline=1&rel=0&controls=0` : "";
@@ -216,14 +262,14 @@ function SlideFace({ slide, onReady, live = true }: { slide: PlaySlide; onReady?
   if (slide.templateId === "file-qr") return <QrSlide title={slide.title} note={slide.detail} token={slide.token} />;
   if (pdf) {
     const file = `${slide.imageUrl}#toolbar=0&navpanes=0`;
-    if (!live) return <iframe className="slide-image" data-media={file} title="שקף" />;
+    if (!keep) return <iframe className="slide-image" data-media={file} title="שקף" />;
     return <iframe className="slide-image" src={file} title="שקף" onLoad={onReady} />;
   }
   if (slide.templateId === "rule-smoke-gif" || slide.imageUrl.includes("no-smoke")) {
     const src = "/ready-slides/no-smoke.gif?v=2";
     return (
       <div className="slide-frame smoke-slide">
-        <img className="slide-image" src={live ? src : undefined} data-media={src} alt="" onLoad={onReady} onError={onReady} />
+        <img className="slide-image" src={keep ? src : undefined} data-media={src} alt="" onLoad={onReady} onError={onReady} />
         <div className="slide-copy is-smoke">
           <strong>{slide.title || "אין לעשן"}</strong>
           {slide.detail ? <span>{slide.detail}</span> : null}
@@ -248,7 +294,7 @@ function SlideFace({ slide, onReady, live = true }: { slide: PlaySlide; onReady?
     const bubble = /general-clean|greet-welcome/.test(`${slide.templateId || ""} ${slide.imageUrl || ""}`);
     return (
       <div className={bubble ? "slide-frame is-overlay" : "slide-frame"}>
-        <img className="slide-image" src={live ? slide.imageUrl : undefined} data-media={slide.imageUrl} alt="" onLoad={onReady} onError={onReady} />
+        <img className="slide-image" src={keep ? slide.imageUrl : undefined} data-media={slide.imageUrl} alt="" onLoad={onReady} onError={onReady} />
         <div className={bubble ? "slide-copy is-bubble" : "slide-copy"}>
           <strong>{slide.title}</strong>
           {slide.detail ? <span>{slide.detail}</span> : null}
@@ -258,27 +304,24 @@ function SlideFace({ slide, onReady, live = true }: { slide: PlaySlide; onReady?
   }
   if (isVideoFile(slide.imageUrl)) {
     if (slide.templateId === "group-promo") return <SilentClip src={slide.imageUrl} live={live} onReady={onReady} />;
-    if (!live) return <video className="slide-video" data-media={slide.imageUrl} muted playsInline preload="none" />;
-    return <video className="slide-video" src={slide.imageUrl} autoPlay muted loop playsInline preload="auto" onCanPlay={onReady} onError={onReady} />;
+    if (!keep) return <video className="slide-video" data-media={slide.imageUrl} muted playsInline preload="none" />;
+    return <PinnedVideo src={slide.imageUrl} live={live} onReady={onReady} />;
   }
   return (
     <div className="slide-frame is-fit">
-      <img className="slide-image" src={live ? slide.imageUrl : undefined} data-media={slide.imageUrl} alt="" onLoad={onReady} onError={onReady} />
+      <img className="slide-image" src={keep ? slide.imageUrl : undefined} data-media={slide.imageUrl} alt="" onLoad={onReady} onError={onReady} />
     </div>
   );
 }
 
-function preloadSlide(slide: PlaySlide | undefined) {
-  if (!slide) return;
-  if (isVideoFile(slide.imageUrl) || isVideoFile(slide.detail || "")) return;
-  if (!slide.imageUrl || slide.imageUrl.includes(".pdf") || slide.kind === "youtube") return;
-  const image = new Image();
-  image.src = slide.imageUrl;
+function fileVideo(slide: PlaySlide) {
+  return isVideoFile(slide.imageUrl) || (slide.kind === "youtube" && (isVideoFile(slide.imageUrl) || isVideoFile(slide.detail || "")));
 }
 
 export function Player({ slides }: { slides: PlaySlide[] }) {
   const [index, setIndex] = useState(0);
   const [hold, setHold] = useState<number | null>(null);
+  const [played, setPlayed] = useState<Record<number, true>>({});
   const [day, setDay] = useState(() => scheduleKey());
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -345,12 +388,8 @@ export function Player({ slides }: { slides: PlaySlide[] }) {
   }, [index, seconds, deck.length]);
 
   useEffect(() => {
-    if (!deck.length) return;
-    const next = deck[(index + 1) % deck.length];
-    const weak = window.innerWidth <= 1280 && window.innerHeight <= 760;
-    if (weak && next && (isVideoFile(next.imageUrl) || isVideoFile(next.detail || ""))) return;
-    preloadSlide(next);
-  }, [index, deck]);
+    setPlayed((prev) => (prev[index] ? prev : { ...prev, [index]: true }));
+  }, [index]);
 
   useEffect(() => {
     if (hold == null) return;
@@ -364,14 +403,16 @@ export function Player({ slides }: { slides: PlaySlide[] }) {
     setHold(index);
     setIndex((value) => (value + dir + deck.length) % deck.length);
   }
+  const ahead = deck.length > 1 ? (index + 1) % deck.length : -1;
   return (
     <div className="slide-stack" id="slide-stack">
       {deck.map((slide, item) => {
-        const keep = slide.templateId === "group-promo" && isVideoFile(slide.imageUrl);
+        const promo = slide.templateId === "group-promo" && isVideoFile(slide.imageUrl);
         const shown = item === index;
+        const pinned = promo || (Boolean(played[item]) && fileVideo(slide));
         return (
-        <div key={`${slide.templateId || slide.kind || "slide"}-${item}`} className={shown ? "slide-pane" : `slide-pane is-off${keep ? " is-keep" : ""}`} data-sec={Math.max(3, Number(slide.duration) || 8)}>
-          <SlideFace slide={slide} live={shown || item === hold} />
+        <div key={`${slide.templateId || slide.kind || "slide"}-${item}`} className={shown ? "slide-pane" : `slide-pane is-off${pinned ? " is-keep" : ""}`} data-sec={Math.max(3, Number(slide.duration) || 8)}>
+          <SlideFace slide={slide} live={shown || item === hold} warm={item === ahead && !shown} />
         </div>
         );
       })}
