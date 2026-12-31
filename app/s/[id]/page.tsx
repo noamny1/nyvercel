@@ -30,6 +30,7 @@ import { musicSilenced, screenTakeover } from "@/lib/flags";
 import { screenToken } from "@/modules/player/stamp";
 import { FIXED_VIDEOS, clientSetsDuration, fillLine } from "@/lib/ready-slides";
 import { hosted } from "@/lib/media-host";
+import { landscapeOfDay } from "@/lib/landscapes";
 import { newsTickerOn, scheduleKey, slideIsOn } from "@/lib/schedule";
 import { CITIES } from "@/lib/cities";
 import { shabbatTimes, weeklyPortion } from "@/lib/shabbat";

@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 
 import { hosted } from "@/lib/media-host";
+import { deckCount, pickDeck, type DeckId } from "@/modules/slides/decks";
 import { useTurn } from "@/modules/player/useTurn";
 
 const KICKER: Record<DeckId, string> = {
