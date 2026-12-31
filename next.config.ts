@@ -26,8 +26,17 @@ const securityHeaders = [
   },
 ];
 
+const mediaHost = "https://pub-1a3f56944da6402ebe82f5a636698389.r2.dev";
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  async redirects() {
+    return ["safety", "slides", "ready-slides", "logos", "decks", "people"].map((dir) => ({
+      source: `/${dir}/:path*`,
+      destination: `${mediaHost}/${dir}/:path*`,
+      permanent: false,
+    }));
+  },
   async headers() {
     return [
       {

@@ -29,7 +29,7 @@ import { prisma } from "@/lib/prisma";
 import { musicSilenced, screenTakeover } from "@/lib/flags";
 import { screenToken } from "@/modules/player/stamp";
 import { FIXED_VIDEOS, clientSetsDuration, fillLine } from "@/lib/ready-slides";
-import { landscapeOfDay } from "@/lib/landscapes";
+import { hosted } from "@/lib/media-host";
 import { newsTickerOn, scheduleKey, slideIsOn } from "@/lib/schedule";
 import { CITIES } from "@/lib/cities";
 import { shabbatTimes, weeklyPortion } from "@/lib/shabbat";
@@ -163,7 +163,7 @@ export default async function ScreenView({ params }: { params: Promise<{ id: str
   const qr = fault
     ? (faultImage || (faultTarget ? await faultQrSrc(faultTarget, theme === "fault-logo" ? 480 : 240) : ""))
     : "";
-  const logoUrl = screen.logoUrl || source.logoUrl;
+  const logoUrl = hosted(screen.logoUrl || source.logoUrl);
 
   return (
     <>
@@ -203,12 +203,12 @@ export default async function ScreenView({ params }: { params: Promise<{ id: str
             } catch { flow = ""; }
             const meta = { day, from, to };
             return {
-            imageUrl: slide.templateId === "landscapes" ? landscapeOfDay() : (official?.url || slide.imageUrl),
+            imageUrl: hosted(slide.templateId === "landscapes" ? landscapeOfDay() : (official?.url || slide.imageUrl)),
             duration: clientSetsDuration(slide.templateId) ? Math.max(3, slide.duration || 8) : official?.duration || slide.duration,
             kind: slide.kind,
             templateId: slide.templateId,
             title: parasha || times ? (portion?.parsha || shabbat?.parsha || "") : character ? (slide.title || official?.title || "") : fillLine(slide.title, meta),
-            detail: character ? (slide.detail || official?.line || "") : fillLine(slide.detail, meta),
+            detail: hosted(character ? (slide.detail || official?.line || "") : fillLine(slide.detail, meta)),
             candles: parasha || times ? shabbat?.candles || "" : "",
             havdalah: parasha || times ? shabbat?.havdalah || "" : "",
             city: parasha || times ? shabbat?.city || city : "",
@@ -264,7 +264,7 @@ export default async function ScreenView({ params }: { params: Promise<{ id: str
         ) : modern ? (
           <ModernRail
             address={address(street, number, city)}
-            logoUrl={screen.logoUrl || source.logoUrl}
+            logoUrl={logoUrl}
             temp={weather?.temp ?? null}
             weatherLabel={weather?.label || ""}
             candles={shabbat?.candles || ""}
@@ -280,7 +280,7 @@ export default async function ScreenView({ params }: { params: Promise<{ id: str
         ) : cinematic ? null : (
           <>
             <div className="address">{address(street, number, city)}</div>
-            {(screen.logoUrl || source.logoUrl) ? <img className="logo" src={screen.logoUrl || source.logoUrl} alt="" /> : null}
+            {logoUrl ? <img className="logo" src={logoUrl} alt="" /> : null}
             <Clock />
             <Weather temp={weather?.temp ?? null} label={weather?.label || ""} />
             <Shabbat candles={shabbat?.candles || ""} parsha={shabbat?.parsha || ""} />
@@ -369,7 +369,7 @@ export default async function ScreenView({ params }: { params: Promise<{ id: str
           street={street}
           number={number}
           city={city}
-          logoUrl={screen.logoUrl || source.logoUrl}
+          logoUrl={logoUrl}
           newsMode={newsMode}
         />
       ) : null}
@@ -382,7 +382,7 @@ export default async function ScreenView({ params }: { params: Promise<{ id: str
           street={street}
           number={number}
           city={city}
-          logoUrl={screen.logoUrl || source.logoUrl}
+          logoUrl={logoUrl}
           newsMode={newsMode}
         />
       ) : null}

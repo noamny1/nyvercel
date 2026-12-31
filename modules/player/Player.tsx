@@ -6,6 +6,7 @@ import { ParashaSlide } from "@/modules/player/ParashaSlide";
 import { ShabbatTimesSlide } from "@/modules/player/ShabbatTimesSlide";
 import { KnowledgeSlide } from "@/modules/player/KnowledgeSlide";
 import { CharacterVideo, PestVideo, QrSlide } from "@/modules/player/SpecialSlides";
+import { hosted } from "@/lib/media-host";
 import { isDeckId } from "@/modules/slides/decks";
 import { landscapeOfDay } from "@/lib/landscapes";
 import { scheduleKey, slideIsOn } from "@/lib/schedule";
@@ -266,7 +267,7 @@ function SlideFace({ slide, onReady, live = true, warm = false }: { slide: PlayS
     return <iframe className="slide-image" src={file} title="שקף" onLoad={onReady} />;
   }
   if (slide.templateId === "rule-smoke-gif" || slide.imageUrl.includes("no-smoke")) {
-    const src = "/ready-slides/no-smoke.gif?v=2";
+    const src = hosted("/ready-slides/no-smoke.gif?v=2");
     return (
       <div className="slide-frame smoke-slide">
         <img className="slide-image" src={keep ? src : undefined} data-media={src} alt="" onLoad={onReady} onError={onReady} />

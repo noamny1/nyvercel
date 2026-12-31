@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 
-import { deckCount, pickDeck, type DeckId } from "@/modules/slides/decks";
+import { hosted } from "@/lib/media-host";
 import { useTurn } from "@/modules/player/useTurn";
 
 const KICKER: Record<DeckId, string> = {
@@ -22,13 +22,13 @@ export function KnowledgeSlide({ deck, offset = 0 }: { deck: DeckId; offset?: nu
   const total = deckCount(deck);
   return (
     <article className="know">
-      <img className="know-bg" src={card.image} alt="" />
+      <img className="know-bg" src={hosted(card.image)} alt="" />
       <div className="know-veil" />
       <div className="know-bar" />
       <div className="know-body">
         <p className="know-kicker">{KICKER[deck]}</p>
         <div className="know-head">
-          {card.portrait ? <img className="know-portrait" src={card.portrait} alt="" /> : null}
+          {card.portrait ? <img className="know-portrait" src={hosted(card.portrait)} alt="" /> : null}
           <h2>{card.title}</h2>
         </div>
         <ul>
