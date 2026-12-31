@@ -572,20 +572,42 @@ export default async function ScreenView({ params }: { params: Promise<{ id: str
     }
   }
   function show(next) {
-    var i;
-    for (i = 0; i < nodes.length; i++) {
-      if (i === next) {
-        nodes[i].className = "slide-pane";
-        wake(nodes[i]);
-      } else {
-        nodes[i].className = "slide-pane is-off";
-        var hidden = nodes[i].getElementsByTagName("video");
-        var clip;
-        for (clip = 0; clip < hidden.length; clip++) {
-          try { hidden[clip].pause(); } catch (err) {}
+    if (document.documentElement.getAttribute("data-player") === "live") return;
+    var node = nodes[next];
+    if (!node) return;
+    node.className = "slide-pane is-back";
+    wake(node);
+    var video = node.getElementsByTagName("video")[0];
+    function commit() {
+      if (document.documentElement.getAttribute("data-player") === "live") return;
+      var j;
+      for (j = 0; j < nodes.length; j++) {
+        if (j === next) nodes[j].className = "slide-pane is-front";
+        else {
+          nodes[j].className = "slide-pane is-off";
+          var hidden = nodes[j].getElementsByTagName("video");
+          var clip;
+          for (clip = 0; clip < hidden.length; clip++) {
+            try { hidden[clip].pause(); } catch (err) {}
+          }
         }
       }
     }
+    if (!video || (!video.paused && video.readyState >= 2)) {
+      commit();
+      return;
+    }
+    var done = false;
+    function ready() {
+      if (done) return;
+      done = true;
+      video.removeEventListener("playing", ready);
+      video.removeEventListener("error", ready);
+      commit();
+    }
+    video.addEventListener("playing", ready);
+    video.addEventListener("error", ready);
+    window.setTimeout(ready, 8000);
   }
   function tick() {
     window.clearTimeout(tick.timer);

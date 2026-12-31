@@ -90,7 +90,9 @@
   background: #111;
 }
 .slide-pane.is-off { display: none; }
-.slide-pane.is-off.is-keep { display: block; visibility: hidden; pointer-events: none; }
+.slide-pane.is-off.is-keep { display: block; visibility: visible; z-index: 1; pointer-events: none; }
+.slide-pane.is-back { z-index: 2; }
+.slide-pane.is-front { z-index: 4; }
 .slide-nav {
   position: absolute;
   top: 50%;

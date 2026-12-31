@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ParashaSlide } from "@/modules/player/ParashaSlide";
 import { ShabbatTimesSlide } from "@/modules/player/ShabbatTimesSlide";
 import { KnowledgeSlide } from "@/modules/player/KnowledgeSlide";
-import { CharacterVideo, PestVideo, QrSlide } from "@/modules/player/SpecialSlides";
+import { CharacterVideo, PestVideo, QrSlide, useCoveredPlay } from "@/modules/player/SpecialSlides";
 import { hosted } from "@/lib/media-host";
 import { isDeckId } from "@/modules/slides/decks";
 import { landscapeOfDay } from "@/lib/landscapes";
@@ -79,7 +79,7 @@ function youtubeClock(data: { event?: string; info?: unknown }) {
   return {};
 }
 
-function YoutubeSlide({ url, fallback }: { url: string; fallback?: string }) {
+function YoutubeSlide({ url, fallback, onReady }: { url: string; fallback?: string; onReady?: () => void }) {
   const id = youtubeId(url);
   const frame = useRef<HTMLIFrameElement>(null);
   const widget = useRef(`p${Math.random().toString(36).slice(2, 8)}`);
@@ -141,6 +141,7 @@ function YoutubeSlide({ url, fallback }: { url: string; fallback?: string }) {
       allow="autoplay; encrypted-media; picture-in-picture"
       referrerPolicy="origin"
       onLoad={() => {
+        onReady?.();
         const hello = { id: widget.current, channel: "widget" };
         const win = frame.current?.contentWindow;
         win?.postMessage(JSON.stringify({ event: "listening", ...hello }), "*");
@@ -158,62 +159,48 @@ function useOnce(on: boolean) {
   return seen || on;
 }
 
-function PinnedVideo({ src, live, onReady }: { src: string; live: boolean; onReady?: () => void }) {
-  const ref = useRef<HTMLVideoElement>(null);
+function posterFor(src: string) {
+  if (!/\/safety\/[^?#]+\.mp4(\?|$)/i.test(src)) return undefined;
+  return src.replace(/\.mp4(\?|$)/i, ".jpg$1");
+}
+
+function LoadedImage({ src, media, live, onReady, className, alt = "" }: { src?: string; media?: string; live: boolean; onReady?: () => void; className: string; alt?: string }) {
+  const ref = useRef<HTMLImageElement>(null);
+  const readyRef = useRef(onReady);
+  readyRef.current = onReady;
   useEffect(() => {
+    if (!live || !src) return;
     const node = ref.current;
-    if (!node) return;
-    node.muted = true;
-    node.defaultMuted = true;
-    if (!live) {
-      node.pause();
-      return;
-    }
-    const start = () => {
-      node.muted = true;
-      try { node.currentTime = 0; } catch { /* the file is still opening */ }
-      void node.play().catch(() => undefined);
-    };
-    if (node.readyState >= 2) start();
-    else node.addEventListener("canplay", start, { once: true });
-    return () => node.removeEventListener("canplay", start);
-  }, [live]);
+    if (node && node.complete && node.naturalWidth > 0) readyRef.current?.();
+  }, [live, src]);
+  const signal = live ? () => readyRef.current?.() : undefined;
+  return <img ref={ref} className={className} src={src} data-media={media || src || undefined} alt={alt} onLoad={signal} onError={signal} />;
+}
+
+function PinnedVideo({ src, live, onReady, poster }: { src: string; live: boolean; onReady?: () => void; poster?: string }) {
+  const ref = useCoveredPlay(live, onReady);
   return (
     <video
       ref={ref}
       className="slide-video"
       src={src}
+      poster={poster}
       muted
       playsInline
       loop
       preload="auto"
-      onCanPlay={live ? onReady : undefined}
       onError={live ? onReady : undefined}
     />
   );
 }
 
 function SilentClip({ src, live, onReady }: { src: string; live: boolean; onReady?: () => void }) {
-  const ref = useRef<HTMLVideoElement>(null);
+  const ref = useCoveredPlay(live, onReady);
   useEffect(() => {
     const node = ref.current;
     if (!node) return;
-    node.muted = true;
-    node.defaultMuted = true;
     node.volume = 0;
-    if (!live) {
-      node.pause();
-      return;
-    }
-    const start = () => {
-      node.muted = true;
-      try { node.currentTime = 0; } catch { /* the file is still opening */ }
-      void node.play().catch(() => undefined);
-    };
-    if (node.readyState >= 2) start();
-    else node.addEventListener("canplay", start, { once: true });
-    return () => node.removeEventListener("canplay", start);
-  }, [live, src]);
+  }, [ref, live]);
   return (
     <video
       ref={ref}
@@ -224,42 +211,49 @@ function SilentClip({ src, live, onReady }: { src: string; live: boolean; onRead
       playsInline
       loop
       preload="auto"
-      onCanPlay={live ? onReady : undefined}
       onError={live ? onReady : undefined}
     />
   );
 }
 
 function SlideFace({ slide, onReady, live = true, warm = false }: { slide: PlaySlide; onReady?: () => void; live?: boolean; warm?: boolean }) {
-  const heavy = isVideoFile(slide.imageUrl) || slide.kind === "youtube" || (slide.imageUrl || "").toLowerCase().includes(".pdf");
-  const keep = useOnce(live || (warm && !heavy));
-  const soon = () => onReady?.();
+  const pdf = (slide.imageUrl || "").toLowerCase().includes(".pdf");
+  const bareYoutube = slide.kind === "youtube" && !isVideoFile(slide.imageUrl) && !isVideoFile(slide.detail || "");
+  const shownMedia = live || warm;
+  const keep = useOnce(live || (warm && !bareYoutube && !pdf));
   useEffect(() => {
-    const media = slide.kind === "image" || slide.kind === "template" || isVideoFile(slide.imageUrl) || slide.kind === "youtube";
-    if (media) return;
-    const timer = setTimeout(soon, 80);
+    if (!live) return;
+    const picture = slide.kind === "image"
+      || slide.kind === "youtube"
+      || isVideoFile(slide.imageUrl)
+      || pdf
+      || slide.templateId === "landscapes"
+      || slide.templateId === "rule-smoke-gif"
+      || slide.imageUrl.includes("no-smoke")
+      || (slide.kind === "template" && !isDeckId(slide.templateId) && slide.templateId !== "weekly-parasha" && slide.templateId !== "shabbat-times" && slide.templateId !== "file-qr");
+    if (picture) return;
+    const timer = setTimeout(() => onReady?.(), 60);
     return () => clearTimeout(timer);
-  }, [slide]);
+  }, [live, slide, onReady, pdf]);
 
   if (slide.kind === "youtube") {
     const file = isVideoFile(slide.imageUrl) ? slide.imageUrl : isVideoFile(slide.detail || "") ? slide.detail : "";
     const poster = file ? file.replace(/\.mp4(\?|$)/i, ".jpg$1") : "";
-    if (file && !keep) return <video className="slide-video" data-media={file} poster={poster} muted playsInline preload="none" />;
+    if (file && !shownMedia) return <video className="slide-video" data-media={file} poster={poster} muted playsInline preload="none" />;
     if (file && (slide.templateId === "fixed-pest" || /\/safety\/pest\./.test(file))) {
       return <PestVideo src={file} poster={poster} title={slide.title} detail={slide.detail} day={slide.day} from={slide.from} onReady={onReady} live={live} />;
     }
     if (file && (slide.templateId?.startsWith("fixed-") || file.includes("/safety/"))) {
       return <CharacterVideo src={file} poster={poster} title={slide.title} detail={slide.detail} onReady={onReady} live={live} />;
     }
-    if (file) return <PinnedVideo src={file} live={live} onReady={onReady} />;
+    if (file) return <PinnedVideo src={file} poster={poster || posterFor(file)} live={live} onReady={onReady} />;
     if (!live) {
       const clip = youtubeId(slide.imageUrl);
       const embed = clip ? `https://www.youtube.com/embed/${clip}?autoplay=1&mute=1&playsinline=1&rel=0&controls=0` : "";
       return <iframe className="slide-image" data-media={embed} title="סרטון" />;
     }
-    return <YoutubeSlide url={slide.imageUrl} fallback={slide.detail} />;
+    return <YoutubeSlide url={slide.imageUrl} fallback={slide.detail} onReady={onReady} />;
   }
-  const pdf = (slide.imageUrl || "").toLowerCase().includes(".pdf");
   if (slide.templateId === "file-qr") return <QrSlide title={slide.title} note={slide.detail} token={slide.token} />;
   if (pdf) {
     const file = `${slide.imageUrl}#toolbar=0&navpanes=0`;
@@ -270,7 +264,7 @@ function SlideFace({ slide, onReady, live = true, warm = false }: { slide: PlayS
     const src = hosted("/ready-slides/no-smoke.gif?v=2");
     return (
       <div className="slide-frame smoke-slide">
-        <img className="slide-image" src={keep ? src : undefined} data-media={src} alt="" onLoad={onReady} onError={onReady} />
+        <LoadedImage className="slide-image" src={keep ? src : undefined} media={src} live={live} onReady={onReady} />
         <div className="slide-copy is-smoke">
           <strong>{slide.title || "אין לעשן"}</strong>
           {slide.detail ? <span>{slide.detail}</span> : null}
@@ -280,7 +274,7 @@ function SlideFace({ slide, onReady, live = true, warm = false }: { slide: PlayS
   }
   if (slide.templateId === "landscapes") {
     const url = landscapeOfDay();
-    return <img className="slide-image" src={url} alt="נוף" onLoad={onReady} onError={onReady} />;
+    return <LoadedImage className="slide-image" src={url} live={live} onReady={onReady} alt="נוף" />;
   }
   if (slide.templateId === "shabbat-times") {
     return <ShabbatTimesSlide name={slide.title || ""} candles={slide.candles || ""} havdalah={slide.havdalah || ""} city={slide.city || ""} />;
@@ -295,7 +289,7 @@ function SlideFace({ slide, onReady, live = true, warm = false }: { slide: PlayS
     const bubble = /general-clean|greet-welcome/.test(`${slide.templateId || ""} ${slide.imageUrl || ""}`);
     return (
       <div className={bubble ? "slide-frame is-overlay" : "slide-frame"}>
-        <img className="slide-image" src={keep ? slide.imageUrl : undefined} data-media={slide.imageUrl} alt="" onLoad={onReady} onError={onReady} />
+        <LoadedImage className="slide-image" src={keep ? slide.imageUrl : undefined} media={slide.imageUrl} live={live} onReady={onReady} />
         <div className={bubble ? "slide-copy is-bubble" : "slide-copy"}>
           <strong>{slide.title}</strong>
           {slide.detail ? <span>{slide.detail}</span> : null}
@@ -304,13 +298,13 @@ function SlideFace({ slide, onReady, live = true, warm = false }: { slide: PlayS
     );
   }
   if (isVideoFile(slide.imageUrl)) {
+    if (!shownMedia) return <video className="slide-video" data-media={slide.imageUrl} poster={posterFor(slide.imageUrl)} muted playsInline preload="none" />;
     if (slide.templateId === "group-promo") return <SilentClip src={slide.imageUrl} live={live} onReady={onReady} />;
-    if (!keep) return <video className="slide-video" data-media={slide.imageUrl} muted playsInline preload="none" />;
-    return <PinnedVideo src={slide.imageUrl} live={live} onReady={onReady} />;
+    return <PinnedVideo src={slide.imageUrl} poster={posterFor(slide.imageUrl)} live={live} onReady={onReady} />;
   }
   return (
     <div className="slide-frame is-fit">
-      <img className="slide-image" src={keep ? slide.imageUrl : undefined} data-media={slide.imageUrl} alt="" onLoad={onReady} onError={onReady} />
+      <LoadedImage className="slide-image" src={keep ? slide.imageUrl : undefined} media={slide.imageUrl} live={live} onReady={onReady} />
     </div>
   );
 }
@@ -321,9 +315,10 @@ function fileVideo(slide: PlaySlide) {
 
 export function Player({ slides }: { slides: PlaySlide[] }) {
   const [index, setIndex] = useState(0);
-  const [hold, setHold] = useState<number | null>(null);
-  const [played, setPlayed] = useState<Record<number, true>>({});
+  const [front, setFront] = useState(0);
   const [day, setDay] = useState(() => scheduleKey());
+  const indexRef = useRef(0);
+  indexRef.current = index;
   useEffect(() => {
     const timer = window.setInterval(() => {
       const next = scheduleKey();
@@ -339,6 +334,7 @@ export function Player({ slides }: { slides: PlaySlide[] }) {
   })), [slides, day]);
   useEffect(() => {
     setIndex((value) => (deck.length > 0 && value >= deck.length ? 0 : value));
+    setFront((value) => (deck.length > 0 && value >= deck.length ? 0 : value));
   }, [deck.length]);
   const current = deck[index];
   const seconds = Math.max(3, Number(current?.duration) || 8);
@@ -356,7 +352,7 @@ export function Player({ slides }: { slides: PlaySlide[] }) {
       root.querySelectorAll("video").forEach((node) => {
         const video = node as HTMLVideoElement;
         const pane = video.closest(".slide-pane");
-        if (pane && pane.classList.contains("is-off")) {
+        if (pane && pane.classList.contains("is-off") && !pane.classList.contains("is-keep")) {
           video.muted = true;
           if (!video.paused) video.pause();
         }
@@ -382,38 +378,41 @@ export function Player({ slides }: { slides: PlaySlide[] }) {
   useEffect(() => {
     if (deck.length < 2) return;
     const timer = window.setTimeout(() => {
-      setHold(index);
       setIndex((value) => (value + 1) % deck.length);
     }, seconds * 1000);
     return () => window.clearTimeout(timer);
   }, [index, seconds, deck.length]);
 
   useEffect(() => {
-    setPlayed((prev) => (prev[index] ? prev : { ...prev, [index]: true }));
-  }, [index]);
-
-  useEffect(() => {
-    if (hold == null) return;
-    const timer = window.setTimeout(() => setHold(null), 700);
+    if (front === index || !deck.length) return;
+    const slide = deck[index];
+    const slow = Boolean(slide && (fileVideo(slide) || slide.kind === "youtube" || (slide.imageUrl || "").toLowerCase().includes(".pdf")));
+    const timer = window.setTimeout(() => setFront(index), slow ? 8000 : 2500);
     return () => window.clearTimeout(timer);
-  }, [hold, index]);
+  }, [index, front, deck]);
 
   if (!deck.length) return <div className="empty">אין שקפים</div>;
+  function commit(item: number) {
+    if (item === indexRef.current) setFront(item);
+  }
   function step(dir: number) {
     if (deck.length < 2) return;
-    setHold(index);
     setIndex((value) => (value + dir + deck.length) % deck.length);
   }
   const ahead = deck.length > 1 ? (index + 1) % deck.length : -1;
+  const currentIsVideo = Boolean(current && fileVideo(current));
   return (
     <div className="slide-stack" id="slide-stack">
       {deck.map((slide, item) => {
-        const promo = slide.templateId === "group-promo" && isVideoFile(slide.imageUrl);
-        const shown = item === index;
-        const pinned = promo || (Boolean(played[item]) && fileVideo(slide));
+        const covering = item === front && front !== index;
+        const warming = front === index && item === ahead && item !== index && !(currentIsVideo && fileVideo(slide)) && slide.kind !== "youtube" && !(slide.imageUrl || "").toLowerCase().includes(".pdf");
+        const visible = item === front || item === index;
+        const className = visible
+          ? `slide-pane${item === front ? " is-front" : " is-back"}`
+          : `slide-pane is-off${warming ? " is-keep" : ""}`;
         return (
-        <div key={`${slide.templateId || slide.kind || "slide"}-${item}`} className={shown ? "slide-pane" : `slide-pane is-off${pinned ? " is-keep" : ""}`} data-sec={Math.max(3, Number(slide.duration) || 8)}>
-          <SlideFace slide={slide} live={shown || item === hold} warm={item === ahead && !shown} />
+        <div key={`${slide.templateId || slide.kind || "slide"}-${item}`} className={className} data-sec={Math.max(3, Number(slide.duration) || 8)}>
+          <SlideFace slide={slide} live={item === index || covering} warm={warming} onReady={item === index ? () => commit(item) : undefined} />
         </div>
         );
       })}

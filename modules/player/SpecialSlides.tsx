@@ -3,25 +3,55 @@
 import { useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
 
-function useClip(live: boolean) {
+export function useCoveredPlay(live: boolean, onReady?: () => void) {
   const ref = useRef<HTMLVideoElement>(null);
+  const readyRef = useRef(onReady);
+  readyRef.current = onReady;
   useEffect(() => {
     const node = ref.current;
     if (!node) return;
     node.muted = true;
     node.defaultMuted = true;
     if (!live) {
-      node.pause();
-      return;
+      const pause = () => {
+        if (!node.paused) node.pause();
+      };
+      if (node.readyState >= 2) pause();
+      else node.addEventListener("canplay", pause);
+      return () => node.removeEventListener("canplay", pause);
     }
-    const start = () => {
-      node.muted = true;
-      try { node.currentTime = 0; } catch { /* the file is still opening */ }
-      void node.play().catch(() => undefined);
+    let dropped = false;
+    let signaled = false;
+    const signal = () => {
+      if (dropped || signaled) return;
+      signaled = true;
+      readyRef.current?.();
     };
-    if (node.readyState >= 2) start();
-    else node.addEventListener("canplay", start, { once: true });
-    return () => node.removeEventListener("canplay", start);
+    const begin = () => {
+      const attempt = node.play();
+      if (attempt) attempt.catch(() => signal());
+    };
+    const onSeeked = () => {
+      node.removeEventListener("seeked", onSeeked);
+      if (!dropped) begin();
+    };
+    const play = () => {
+      if (dropped) return;
+      node.muted = true;
+      if (node.currentTime > 0.3) {
+        node.addEventListener("seeked", onSeeked);
+        try { node.currentTime = 0; } catch { begin(); }
+      } else begin();
+    };
+    if (node.readyState >= 2) play();
+    else node.addEventListener("canplay", play);
+    node.addEventListener("playing", signal);
+    return () => {
+      dropped = true;
+      node.removeEventListener("canplay", play);
+      node.removeEventListener("playing", signal);
+      node.removeEventListener("seeked", onSeeked);
+    };
   }, [live]);
   return ref;
 }
@@ -45,11 +75,11 @@ export function CharacterVideo({
   onReady?: () => void;
   live?: boolean;
 }) {
-  const ref = useClip(live);
+  const ref = useCoveredPlay(live, onReady);
   return (
     <div className="char-stage">
       <div className="char-frame">
-        <video ref={ref} src={src} poster={poster} autoPlay={live} muted loop playsInline preload="auto" onCanPlay={live ? onReady : undefined} onError={live ? onReady : undefined} />
+        <video ref={ref} src={src} poster={poster} muted loop playsInline preload="auto" onError={live ? onReady : undefined} />
         <div className="char-note">
           <strong>{title}</strong>
           {detail ? <span>{detail}</span> : null}
@@ -79,11 +109,11 @@ export function PestVideo({
   live?: boolean;
 }) {
   const when = pestWhen(day, from);
-  const ref = useClip(live);
+  const ref = useCoveredPlay(live, onReady);
   return (
     <div className="char-stage">
       <div className="char-frame">
-        <video ref={ref} src={src} poster={poster} autoPlay={live} muted loop playsInline preload="auto" onCanPlay={live ? onReady : undefined} onError={live ? onReady : undefined} />
+        <video ref={ref} src={src} poster={poster} muted loop playsInline preload="auto" onError={live ? onReady : undefined} />
         <div className="char-note">
           <strong>{title || "הדברה"}</strong>
           {when ? <b>{when}</b> : null}
