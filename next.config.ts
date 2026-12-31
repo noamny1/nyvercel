@@ -61,15 +61,15 @@ const nextConfig: NextConfig = {
       },
       {
         source: "/safety/:path*",
-        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+        headers: [{ key: "Cache-Control", value: "public, max-age=300" }],
       },
       {
         source: "/slides/:path*",
-        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+        headers: [{ key: "Cache-Control", value: "public, max-age=300" }],
       },
       {
         source: "/ready-slides/:path*",
-        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+        headers: [{ key: "Cache-Control", value: "public, max-age=300" }],
       },
     ];
   },
